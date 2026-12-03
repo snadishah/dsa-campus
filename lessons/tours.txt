@@ -1,0 +1,154 @@
+# The guided tours. "@id" starts the tour of a lesson. Every line after it is one
+# step. A line that starts with ">" also runs a call: "> enqueue(60) | what to say".
+
+@queue
+Students wait on eight painted spots around the counter. The one who came first gets food first.
+The sign **front** shows who is next. The sign **rear** shows who came last.
+> enqueue(60) | A new student joins. **rear** moves one spot on, and nobody else has to move.
+> dequeue() | The student at **front** gets food and leaves. Then **front** moves one spot on.
+> enqueue(70) | Watch **rear**. After spot 7 comes spot 0 again, because of **% SIZE**. The empty spots are used again.
+Joining and leaving always take the same few lines, with 8 students or 8 million. That is **O(1)**.
+
+@stack
+Clean plates are put on top of each other. You cannot pull one out from below.
+> push('A') | The new plate goes on top. The number **top** grows by one.
+> push('B') | Another one. Now B covers A.
+> pop() | Only the top plate can be taken. It was the last to come, and it is the first to go.
+> balanced("{[()]}") | Your C++ compiler uses a stack to check brackets. An open bracket goes on the pile. A closing one must match the top.
+Undo in an editor and the Back button of a browser work in the same way.
+
+@array
+Every room has a number, and the rooms stand side by side. The computer goes straight to room 5. It does not walk past the others.
+> insertAt(2, 99) | Someone wants room 2. First everybody after it must move one room to the right.
+> deleteAt(3) | Room 3 is empty now. Everybody after it moves back, so that there is no gap.
+> linearSearch(31) | Who lives where? Without any order, you have to knock on one door after the other. That is **O(n)**.
+An array is perfect for "give me number 5". It is slow when people move in and out in the middle.
+
+@singly
+Every sign on the trail shows a number and an arrow to the next sign. The variable **head** knows only the first one.
+> addHead(5) | A new sign at the start. It points at the old first sign, and **head** points at the new one. Very quick.
+> addTail(60) | A new sign at the end. Nobody knows where the end is, so the code has to walk there first.
+> removeValue(30) | To remove a sign, the sign before it points past it. Then its memory is given back with **delete**.
+> reverse() | Turn every arrow around. **prev**, **cur** and **next** walk together, so that no sign gets lost.
+> leak() | A famous bug. **head** moved on, and nothing points at the first sign any more. It is lost: a **memory leak**.
+
+@doubly
+Now every sign has two arrows: one to the **next** sign and one back to the **previous** one.
+> addHead(5) | Adding a sign means setting two arrows on each side.
+> removeTail() | The last sign can be removed at once, because it knows who comes before it.
+> removeValue(20) | Its two neighbours join hands, and the sign is gone.
+Music players use this, so that both "next song" and "previous song" are quick.
+
+@circular
+The last sign points back to the first one. You can walk around the trail for ever.
+> addTail(8) | One variable is enough: **tail**. The start is always **tail->next**.
+> josephus(3) | An old puzzle. Everybody stands in a circle and every third one has to leave. Who stays until the end?
+
+@search
+All papers lie in order of roll number. You look for number 64.
+> linearSearch(64) | The slow way: look at every paper, one after the other.
+> binarySearch(64) | The quick way: open the **middle** one. Too small? Then 64 cannot be on the left, and half of the papers are out.
+Every look throws away half of what is left. A million papers need only about 20 looks. That is **O(log n)**.
+
+@sorting
+The graduates must stand from short to tall. There are many ways to do it.
+> bubbleSort() | **Bubble sort** compares two neighbours and swaps them if they are wrong. The tallest one wanders to the end.
+Now press **Race** at the top. Six methods sort the same people at the same time, and you can see who wins.
+
+@bst
+Every book has a number. On its left stand only smaller numbers, and on its right only bigger ones.
+> search(60) | Looking for 60. At each book there is only one question: left or right?
+> insert(35) | A new book walks the same way until it finds an empty place.
+> remove(50) | Remove a book with two children. The next bigger number takes its place, so the order stays right.
+> inOrder() | Go left, read, go right. All numbers come out sorted.
+If sorted numbers are added, the tree becomes one long line, and it is slow. Press **AVL tree** at the top to see the cure.
+
+@avl
+This tree keeps itself level. Every book knows its height **h**.
+> insert(42) | After adding a book, the code checks the heights on the way back up.
+> insert(44) | If one side is two levels taller, the books **rotate**, and the tree is level again.
+> insert(46) | It happens again and again, so the tree never gets tall. Finding a book always takes few steps.
+
+@trie
+Every step is one letter. Words that start the same share the same path.
+> insert("care") | Follow the letters that are there, and add the ones that are missing.
+> search("cat") | Three letters, three steps. It does not matter how many words the dictionary has.
+> startsWith("do") | Are there words that start with "do"? Your phone asks this every time you type.
+
+@heap
+Every patient has a number that says how serious it is. Nobody stands below a less serious patient.
+> insert(85) | A new patient starts at the end. While they are more serious than the one above, the two swap places.
+> takeMax() | The doctor sees the top patient. The last one fills the gap and then sinks down to the right place.
+The small numbers show the secret: this tree is only an **array**. The children of place **i** are at **2i+1** and **2i+2**.
+> heapSort() | Take the top one again and again, and you have sorted everything.
+
+@chaining
+There are seven lanes. Which lane? Divide the number plate by 7 and take the rest: **key % 7**.
+> insert(24) | 24 % 7 is 3, so the car goes straight to lane 3.
+> search(15) | 15 % 7 is 1. Only lane 1 has to be checked. All the other cars do not matter.
+> remove(15) | The car leaves, and its lane closes the gap.
+With enough lanes every lane stays short. Then finding a car takes the same time with 10 cars or 10,000.
+
+@probing
+Now every bay has room for one car only.
+> insert(37) | 37 % 11 is 4. If bay 4 is taken, the code tries the next bay, and then the next one.
+> search(26) | The search walks the same way. It stops at the car or at an empty bay.
+> remove(15) | When a car leaves, a cone stays there. Without it, a later search would stop too early.
+
+@traverse
+These are stops of the NUST shuttle, and the roads between them. How do you visit every stop?
+> bfs(0) | **Breadth first** goes to all near stops first, then further out, like water. A **queue** remembers who is next.
+> dfs(0) | **Depth first** follows one road to its end, then steps back and tries another one. It uses the **call stack**.
+BFS finds the way with the fewest stops. DFS is good for mazes and for finding loops.
+
+@dijkstra
+Every road has a time in minutes. Which is the quickest way from Gate 2 to every other stop?
+> dijkstra(0) | Always take the nearest stop that is left. Its time is final. Then see if it offers its neighbours a quicker way.
+Go back to the campus map and press **Find the way**. The same algorithm runs there on the real roads of NUST.
+
+@spanning
+Every building needs power. Each number is the cost of a cable. Join them all for the lowest price.
+> prim(0) | **Prim** starts at one building and always adds the cheapest cable that reaches a new one.
+> kruskal() | **Kruskal** takes the cheapest cable anywhere, and skips the ones that would make a loop.
+Both find the same lowest price.
+
+@dsu
+Ten students, and some of them are friends. Every group has one leader.
+> join(2, 7) | Two groups become one: one leader now follows the other.
+> same(1, 6) | Same leader means same group. Nobody has to ask all the members.
+> find(4) | On the way up, everybody is told to point straight at the leader. Next time it is even quicker.
+
+@topo
+An arrow means "you need this course first". In which order can you take them all?
+> topologicalSort() | Count what every course still needs. Take one that needs nothing, then its arrows disappear.
+The same idea decides in which order your C++ files are built.
+
+@hanoi
+Move all weights to the last pole, one at a time. A big one may never lie on a small one.
+> solve(3) | The trick: move everything above the biggest one out of the way. That is the same puzzle, but one weight smaller.
+Three weights need 7 moves. With 64 weights it would take longer than the universe is old.
+
+@huffman
+A message is sent by radio as 0 and 1. Letters that come often should get short codes.
+> build("banana") | Count the letters. Then join the two lightest piles, again and again, until one tree is left.
+> showCodes() | Walk down the tree: left is 0, right is 1. The **a** comes most often, so its code is the shortest.
+
+@recursion
+A function can call itself with a smaller job. Think of a student who asks a helper, and the helper asks another one.
+> factorial(5) | Everybody waits until their own helper answers. The last one knows the answer at once.
+> fib(5) | Here everybody asks two helpers. Look how often the same question is asked again.
+> fastFib(7) | Write each answer down once, and most of the work disappears.
+
+@queens
+Put five queens on the board so that no queen can attack another one.
+> solve() | Try a square. If it does not work out later, step back and try the next one. This is called **backtracking**.
+
+@dp
+How many changes turn one word into another? Solve every small part once, and write it into a table.
+> editDistance("stack", "track") | Every square only needs its three neighbours. The last square is the answer.
+> gridPaths(6, 7) | In how many ways can you walk to each square, going only right or down? Add the square above and the one on the left.
+
+@segment
+The bottom row has the numbers. Every place above it keeps the sum of the two below.
+> rangeSum(2, 6) | The sum of a long range needs only a few places, not every number.
+> change(3, 10) | One number changes, and only the places above it are corrected.

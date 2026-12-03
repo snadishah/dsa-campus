@@ -1,0 +1,10 @@
+{
+  "name": "dsa-campus",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The NUST campus in 3D, where every place runs on a data structure. C++ engine in WebAssembly, three.js screen.",
+  "scripts": { "build": "make", "test": "make test" },
+  "dependencies": { "three": "^0.160.1" },
+  "devDependencies": { "@fontsource/atkinson-hyperlegible-next": "^5.2.0", "@fontsource/atkinson-hyperlegible-mono": "^5.2.0", "esbuild": "^0.28.2" }
+}
