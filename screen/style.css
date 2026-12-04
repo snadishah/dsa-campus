@@ -428,47 +428,188 @@ body.starting #search {
 }
 
 /* ---------- start ---------- */
+body.starting #stage {
+  background: linear-gradient(#7db9e6, #bfdff2 24%, #eaf4f6 40%);
+}
 #start {
   position: fixed;
-  left: clamp(40px, 7vw, 120px);
-  top: 50%;
-  transform: translateY(-50%);
-  width: min(430px, 34vw);
+  inset: 0;
   z-index: 6;
-  transition:
-    opacity 0.35s,
-    transform 0.5s var(--out);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  transition: opacity 0.35s;
 }
 body:not(.starting) #start {
   opacity: 0;
-  transform: translateY(-50%) translateX(-30px);
-  pointer-events: none;
   visibility: hidden;
   transition:
     opacity 0.35s,
-    transform 0.5s var(--out),
-    visibility 0s 0.5s;
+    visibility 0s 0.35s;
 }
-#start h1 {
-  display: inline-block;
+/* the title: an array, one letter per box */
+#title {
+  --w: clamp(34px, min(7.4vw, 12.4vh), 124px);
+  position: relative;
+  width: calc(var(--w) * 9.45);
+  height: var(--w);
+  margin-top: clamp(26px, 6.5vh, 80px);
+  font-size: calc(var(--w) * 0.66);
+  font-weight: 800;
+  line-height: 1;
+}
+#title b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--w) * 0.94);
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--w) * 0.11);
+  background: #fff;
+  color: var(--ink);
+  transform: translateX(calc(var(--w) * var(--at, 0)));
+  transition:
+    transform var(--secs, 0s) var(--out),
+    background 0.12s,
+    color 0.12s;
+  box-shadow: 0 2px 0 rgb(16 34 60 / 0.25);
+}
+#title i {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: calc(var(--w) * 0.94);
+  margin-top: 8px;
+  text-align: center;
+  font: 600 clamp(13px, 1.1vw, 18px) / 1 var(--mono);
+  color: #1d3a5c;
+  transform: translateX(calc(var(--w) * var(--at)));
+}
+#title b.now {
+  background: var(--now);
+}
+#title b.set {
+  background: var(--set);
+  z-index: 1;
+}
+#title b.done {
   background: var(--blue);
   color: #fff;
-  font-size: clamp(36px, 4.4vw, 62px);
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1;
-  padding: 0.32em 0.42em 0.34em;
-  border-radius: 14px;
-  outline: 3px solid #fff;
-  outline-offset: -9px;
-  box-shadow: var(--shadow);
-  white-space: nowrap;
 }
-#start p {
-  font-size: clamp(20px, 1.75vw, 25px);
-  line-height: 1.36;
-  margin: 30px 0 28px;
-  text-wrap: balance;
+#sorted {
+  margin-top: 38px;
+  font-size: clamp(16px, 1.25vw, 21px);
+  min-height: 1.5em;
+  color: var(--ink);
+}
+#sorted button {
+  pointer-events: auto;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* the choices stand on one blue road sign */
+#ways {
+  position: relative;
+  pointer-events: auto;
+  margin: auto 0 clamp(30px, 7vh, 80px);
+  width: min(1240px, calc(100vw - 48px));
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--blue);
+  color: #fff;
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow: 0 18px 50px rgb(10 30 60 / 0.38);
+}
+#ways::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 3px solid #fff;
+  border-radius: 13px;
+  pointer-events: none;
+}
+#ways::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 100%;
+  left: 14%;
+  right: 14%;
+  height: 100px;
+  border: solid #8e99a4;
+  border-width: 0 16px;
+}
+#ways button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 20px 22px 20px 26px;
+  border-radius: 12px;
+  transition: background 0.15s;
+}
+#ways button + button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 22px;
+  bottom: 22px;
+  width: 2px;
+  background: rgb(255 255 255 / 0.4);
+}
+#ways button:hover {
+  background: var(--blue2);
+}
+#ways b {
+  display: block;
+  font-size: clamp(19px, 1.65vw, 25px);
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 10px 0 4px;
+}
+#ways small {
+  display: block;
+  font-size: clamp(14.5px, 1.1vw, 17px);
+  line-height: 1.38;
+  color: #dbe8f7;
+  text-wrap: pretty;
+}
+#ways svg {
+  display: block;
+  width: 74px;
+  height: 45px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#ways .hot {
+  stroke: var(--now);
+}
+#ways .first {
+  background: var(--now);
+  color: var(--ink);
+  border-radius: 8px;
+  margin: 2px;
+}
+#ways .first:hover {
+  background: #ffd765;
+}
+#ways .first small {
+  color: #3a3420;
+}
+#ways .first svg {
+  stroke: var(--ink);
+}
+#ways .first + button::before {
+  display: none;
 }
 
 /* ---------- buttons ---------- */
@@ -1414,6 +1555,19 @@ body.starting #bar {
   flex-wrap: wrap;
 }
 
+@media (max-width: 1340px) {
+  #tabs button {
+    padding: 8px 9px;
+    font-size: 14px;
+  }
+  #crumbs .seg {
+    margin-left: 8px;
+  }
+  #crumbs .seg button {
+    padding: 8px 9px;
+    font-size: 14px;
+  }
+}
 @media (max-width: 1240px) {
   #panel {
     --pw: 420px;
@@ -1436,17 +1590,11 @@ body.starting #bar {
   }
 }
 @media (max-width: 820px) {
-  #start {
-    left: 24px;
-    right: 24px;
-    top: auto;
-    bottom: 40px;
-    transform: none;
-    width: auto;
+  #ways {
+    grid-template-columns: 1fr 1fr;
   }
-  #start p {
-    margin: 18px 0;
-    max-width: none;
+  #ways button:nth-child(3)::before {
+    display: none;
   }
   #search {
     display: none;
@@ -1685,30 +1833,6 @@ body.starting #bar {
 }
 
 /* ---------- the plain view: explanation, diagram, code ---------- */
-#start p {
-  max-width: min(100%, 23.5vw);
-}
-#start .big {
-  display: block;
-  width: 290px;
-  text-align: center;
-  padding-left: 10px;
-  padding-right: 10px;
-}
-.second {
-  background: #fff;
-  color: var(--blue);
-  font-weight: 600;
-  border-radius: 11px;
-  font-size: 22px;
-  padding: 15px 44px;
-  margin-top: 12px;
-  line-height: 1.2;
-  box-shadow: var(--shadow);
-}
-.second:hover {
-  background: var(--pale);
-}
 body.flat #stage canvas,
 body.flat .tags {
   visibility: hidden;

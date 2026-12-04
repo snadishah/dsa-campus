@@ -235,9 +235,9 @@ export class Stage {
     d.az += (d.taz - d.az) * Math.min(1, dt * 9);
     d.el += (d.tel - d.el) * Math.min(1, dt * 9);
     this.zoomed = (this.zoomed || 1) + ((this.zoom || 1) - (this.zoomed || 1)) * Math.min(1, dt * 9);
-    if (this.view.turning && !calm.matches) d.taz = d.az += dt * 1.6;
+    if (this.view.turning && !calm.matches) d.taz = d.az = Math.sin((this.sway = (this.sway || 0) + dt * 0.07)) * 13;
     const p = this.at,
-      el = Math.max(12, Math.min(86, p.el + d.el)),
+      el = Math.max(this.view.turning ? 7 : 12, Math.min(86, p.el + d.el)),
       az = p.az + d.az;
     this.cam.position.copy(this.dir(az, el)).multiplyScalar(p.dist * this.zoomed);
     this.cam.position.x += p.x;

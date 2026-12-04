@@ -22,6 +22,7 @@ import { STARTERS } from './starters.js';
 import { Board } from './board.js';
 import { Explain, readTopics } from './explain.js';
 import { Task } from './task.js';
+import { Start } from './start.js';
 
 const body = document.body,
   WAYS = [
@@ -68,12 +69,7 @@ class App {
     this.search();
     const at = location.hash.slice(1).split('/')[0];
     if (at !== 'play' && !this.place(at)) this.stage.show(this.campus);
-    const go = $('#go');
-    go.disabled = false;
-    go.textContent = 'Learn a topic';
-    go.onclick = () => this.go('topics');
-    $('#walk').hidden = false;
-    $('#walk').onclick = () => this.go('campus');
+    this.start = new Start(this);
     this.stage.onNothing = () => {
       this.closePop();
       if (document.activeElement !== body) document.activeElement?.blur?.();
@@ -127,6 +123,7 @@ class App {
     this.closePop();
     this.player.stop();
     this.game.stop();
+    this.start.end();
     closePage();
     this.tip();
     const pages = {
@@ -160,6 +157,8 @@ class App {
   home(start = false) {
     this.setFlat(false);
     body.classList.toggle('starting', start);
+    if (start) this.start.begin();
+    else this.start.end();
     this.under = start ? '' : 'campus';
     this.playing = null;
     this.code.lesson = null;
@@ -345,7 +344,7 @@ class App {
     this.enterView(p, lesson);
     this.playing = null;
     const name = id => (id === 'lab' ? 'Write C++' : this.lessons.find(l => l.id === id).name);
-    this.crumbs(p.name, lesson === 'lab' ? 'Your own code' : p.lessons.length > 1 ? name(lesson) : p.learn, lesson);
+    this.crumbs(p.name, p.lessons.length > 1 ? '' : p.learn, lesson); // the tabs on the right name the lesson
     const tabs = p.lessons.map(id => [`${p.id}/${id}`, SHORT[id] || name(id), id === lesson]);
     if (p.id === 'ground') tabs.push(['race', 'Race'], ['speed', 'Speed test']);
     if (p.id === 'seecs') tabs.push(['lab', 'Write C++', lesson === 'lab']);
@@ -636,7 +635,7 @@ class App {
       start = body.classList.contains('starting');
     this.stage.setInset(
       start
-        ? { left: Math.min(innerWidth * 0.38, 560), right: 0, top: 20, bottom: 20 }
+        ? { left: 0, right: 0, top: innerHeight * 0.2, bottom: 0 }
         : { left: 14, right: right + 4, top: inPlace ? ($('#tabs').hidden ? 74 : 84) : 14, bottom: b + 30 },
     );
     let o = $('#opencode');
@@ -741,8 +740,8 @@ ready
     window.app = new App();
   })
   .catch(e => {
-    $('#go').textContent = 'This browser cannot open it';
-    $('#start p').textContent =
+    $('#title').textContent = 'DSA Campus';
+    $('#sorted').textContent =
       'DSA Campus needs WebGL and WebAssembly. Please try a new version of Chrome. (' + e.message + ')';
     console.error(e);
   });

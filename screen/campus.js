@@ -477,15 +477,14 @@ export class CampusView {
     }
   }
   pose(stage) {
-    const V = (x, z, y = 0) => new THREE.Vector3(x, y, z),
-      start = document.body.classList.contains('starting');
+    const V = (x, z, y = 0) => new THREE.Vector3(x, y, z);
+    // the front page: low over the oval with its domes, the hills behind it
+    if (document.body.classList.contains('starting')) return { x: 17, y: 0, z: -14, az: -14, el: 8.5, dist: 104 };
     return stage.fit(
-      start
-        ? [V(-88, -55), V(88, -70), V(-60, 60), V(70, 45), V(0, -125, 18)]
-        : [V(-75, -62, 3), V(79, -62, 3), V(-66, 38), V(79, 24), V(82, -20, 2), V(-76, 10, 2)],
+      [V(-75, -62, 3), V(79, -62, 3), V(-66, 38), V(79, 24), V(82, -20, 2), V(-76, 10, 2)],
       HOME.az,
-      start ? 31 : HOME.el,
-      start ? 1.02 : 0.97,
+      HOME.el,
+      0.97,
     );
   }
   leave() {
