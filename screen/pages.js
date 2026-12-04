@@ -3,6 +3,7 @@ import { add, button, el, icon, rich, saved, save } from './dom.js';
 import { engine } from './engine.js';
 import { paintCode } from './code.js';
 import { stars } from './play.js';
+import { HOW_HARD } from './task.js';
 
 const page = document.querySelector('#page'),
   still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -42,36 +43,61 @@ const GROUPS = [
   ['Graphs', ['traverse', 'dijkstra', 'spanning', 'dsu', 'topo']],
   ['Solving problems', ['recursion', 'hanoi', 'queens', 'dp']],
 ];
+const line = (app, name, small, to, tick) =>
+  button('', [el('b', '', name), tick ? icon('check') : el('small', '', small)], () => app.go(to));
 export function lessonsPage(app) {
-  const done = Object.keys(saved.tours).length,
+  const done = id => saved.read?.[id] || saved.tours[id],
+    n = app.lessons.filter(l => done(l.id)).length,
     box = open(
       app,
-      'Lessons',
-      `Every lesson runs real C++, line by line. A tick means that you finished its tour. ${done ? `${done} of ${app.lessons.length - 1} done.` : ''}`,
+      'Topics',
+      `Every topic has a short explanation, a diagram, and C++ that runs line by line. From there you can switch to 3D. ${n ? `You have tried ${n} of ${app.lessons.length - 1}.` : ''}`,
     ),
-    grid = el('div', 'lessons'),
-    line = (name, where, to, tick) =>
-      button('', [tick ? icon('check') : null, el('b', '', name), el('small', '', where)], () => app.go(to));
+    grid = el('div', 'lessons');
   for (const [name, ids] of GROUPS)
     grid.append(
       el('section', '', [
         el('h3', '', name),
-        ...ids.map(id => {
-          const l = app.lessons.find(x => x.id === id),
-            p = app.placeOf(id);
-          return line(l.name, p.name, `${p.id}/${id}`, saved.tours[id]);
-        }),
+        ...ids.map(id => line(app, app.lessons.find(x => x.id === id).name, '', `learn/${id}`, done(id))),
       ]),
     );
   grid.append(
     el('section', '', [
       el('h3', '', 'Try it yourself'),
-      line('Write your own C++', 'SEECS', 'lab'),
-      line('Sorting race', 'Convocation Ground', 'race'),
-      line('Speed test', 'Convocation Ground', 'speed'),
+      line(app, 'Exercises', `${app.exercises.length} functions to write`, 'exercises'),
+      line(app, 'Write your own C++', 'it is drawn for you', 'lab'),
+      line(app, 'Sorting race', 'six methods', 'race'),
+      line(app, 'Speed test', 'on your computer', 'speed'),
     ]),
   );
   box.append(grid);
+}
+export function exercisesPage(app) {
+  const n = app.exercises.filter(e => saved.solved?.[e.id]).length,
+    box = open(
+      app,
+      'Exercises',
+      `Write the missing function. The app tests it on hundreds of examples. If something is wrong, you see the smallest example that breaks it, step by step. ${n ? `You have solved ${n} of ${app.exercises.length}.` : ''}`,
+    ),
+    grid = el('div', 'lessons');
+  for (const level of [1, 2, 3])
+    grid.append(
+      el('section', '', [
+        el('h3', '', HOW_HARD[level]),
+        ...app.exercises
+          .filter(e => e.level === level)
+          .map(e =>
+            line(app, e.name, app.lessons.find(l => l.id === e.lesson).name, `exercise/${e.id}`, saved.solved?.[e.id]),
+          ),
+      ]),
+    );
+  box.append(
+    grid,
+    rich(
+      '**For teachers:** an exercise is one normal C++ file with the right solution in it. Put it into the folder `exercises`, write `//@ write` above the function that the students have to write, and run `make`. The app makes the empty version and the tests by itself.',
+      el('p', 'teachers'),
+    ),
+  );
 }
 export function levelsPage(app) {
   const n = Object.values(saved.stars).reduce((a, b) => a + b, 0),

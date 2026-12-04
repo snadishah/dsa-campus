@@ -54,6 +54,10 @@ export class Player {
     }
     this.bad = false;
     this.calls.push(call);
+    if (this.app.flat && !this.app.task && !saved.read?.[this.lesson.id]) {
+      saved.read = { ...saved.read, [this.lesson.id]: 1 };
+      save();
+    }
     this.app.explain.mark(op?.func || call.split('(')[0]);
     this.from = r.from;
     this.to = r.to;
@@ -211,17 +215,22 @@ export class Player {
   words() {
     if (!this.text) return;
     const s = this.step,
-      T = this.tour?.t[this.tour.i];
+      T = this.tour?.t[this.tour.i],
+      wrong = this.app.task?.wrong(s.at);
     let t = '';
-    if (this.peek)
-      t = this.peek.truth != null
-        ? `Line ${this.peek.line}: is \`${this.peek.ask}\` **true** or **false**?`
-        : `What does line ${this.peek.line} do now?`;
+    if (wrong) t = wrong;
+    else if (this.peek)
+      t =
+        this.peek.truth != null
+          ? `Line ${this.peek.line}: is \`${this.peek.ask}\` **true** or **false**?`
+          : `What does line ${this.peek.line} do now?`;
     else if (this.asked) t = `What do you think? Is \`${this.asked.ask}\` **true** or **false** now?`;
     else if (T) t = T.text;
     else if (this.busy) t = (this.reply || '') + (s.note || `Run \`${this.call}\`.`);
     else if (this.say) t = this.say;
     else if (this.problem) t = this.problem.text;
+    else if (this.app.task && !this.call)
+      t = 'Write the missing function on the right. With these buttons you can try it on your own numbers.';
     else if (this.call)
       t =
         this.step.output && this.wrote()
@@ -239,7 +248,7 @@ export class Player {
     if (lost)
       t += ` **${lost}** ${lost > 1 ? 'things' : 'thing'} made with \`new\` ${lost > 1 ? 'were' : 'was'} never deleted. That is a **memory leak**.`;
     rich(t, this.text);
-    this.line.classList.toggle('bad', !!(this.bad || (this.problem && !this.busy && !T)));
+    this.line.classList.toggle('bad', !!(wrong || this.bad || (this.problem && !this.busy && !T)));
     this.numbers();
   }
   wrote() {
@@ -351,11 +360,14 @@ export class Player {
           'See it again, step by step',
         ),
       );
-    if (tour && !this.app.flat) right.push(button('plain' + (saved.tours[this.lesson.id] ? '' : ' on'), 'Guide me', () => this.guide()));
-    if (level != null) right.push(button('plain', 'Play the game', () => this.app.go(`play/${level}`)));
+    if (tour && !this.app.flat)
+      right.push(button('plain' + (saved.tours[this.lesson.id] ? '' : ' on'), 'Guide me', () => this.guide()));
+    if (level != null && !this.app.flat)
+      right.push(button('plain', 'Play the game', () => this.app.go(`play/${level}`)));
     const ops = this.lesson.ops.map(o => this.op(o)),
       more = button('plain', ['More', icon('down')], e => this.more(e.currentTarget, hidden)),
       hidden = [];
+    if (this.app.task) return void add(r, [...left, ...ops]);
     add(r, [...left, ...ops, more, el('span', 'push'), right.length ? el('span', 'gap') : null, ...right]);
     const over = () => r.lastElementChild.getBoundingClientRect().right > r.getBoundingClientRect().right - 11;
     for (let k = ops.length - 1; k > 0 && over(); k--) {
@@ -386,6 +398,11 @@ export class Player {
           this.words();
         },
       ),
+      this.app.flat && this.app.levelOf(this.lesson.id) != null
+        ? button('opt', ['Play the game', el('small', '', 'Do by hand what this code does')], () =>
+            this.app.go(`play/${this.app.levelOf(this.lesson.id)}`),
+          )
+        : null,
       this.lesson.used ? el('div', 'used', [el('b', '', 'Where it is used'), el('span', '', this.lesson.used)]) : null,
     ]);
   }
@@ -402,6 +419,7 @@ export class Player {
     const go = () => {
       this.app.closePop();
       if (this.busy) this.finish();
+      if (this.app.task && !this.app.task.load()) return;
       this.say = '';
       this.problem = null;
       this.before = engine.look(this.at).output;
@@ -409,7 +427,7 @@ export class Player {
     };
     if (this.app.flat) {
       const name = el('b', 'mono', o.func);
-      box.append(button('', [name, el('small', 'words', o.cost || o.label)], go));
+      box.append(button('', [name, o.cost ? el('small', 'price', o.cost) : null], go));
     } else box.append(button('', [el('b', '', o.label), small], go));
     if (o.hint) box.firstChild.title = o.hint;
     o.params.forEach((p, i) => {
@@ -451,7 +469,10 @@ export class Player {
   moment() {
     const o = { r: this.calls, s: this.at };
     if (this.app.current) o.c = this.app.current;
-    return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return btoa(unescape(encodeURIComponent(JSON.stringify(o))))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
   }
   restore(o) {
     o.r.slice(0, -1).forEach(c => {
@@ -460,7 +481,10 @@ export class Player {
     });
     const last = o.r.at(-1);
     if (!last) return;
-    this.run(last, this.lesson.ops.find(x => last.startsWith(x.func + '(')));
+    this.run(
+      last,
+      this.lesson.ops.find(x => last.startsWith(x.func + '(')),
+    );
     this.stop();
     this.peek = null;
     this.seek(Math.max(this.from, Math.min(this.to, o.s)));

@@ -59,13 +59,20 @@ const DRAW = {
     if (i.sub) g.append(write(i.sub, 27, 5, 'sub', 13, 'start'));
   },
   box: (i, g) => {
-    g.append(box(82, 42, 5), svg('path', { class: 'in', d: 'M13 -21V21' }), svg('circle', { class: 'dot', cx: 27, r: 4 }));
+    g.append(
+      box(82, 42, 5),
+      svg('path', { class: 'in', d: 'M13 -21V21' }),
+      svg('circle', { class: 'dot', cx: 27, r: 4 }),
+    );
     g.append(write(i.text || '', -14, 0, 't', fit(i.text, 46)));
     if (i.sub) g.append(write(i.sub, 0, 33, 'sub', 13));
   },
   box2: (i, g) => {
     g.append(box(100, 42, 5), svg('path', { class: 'in', d: 'M-26 -21V21M26 -21V21' }));
-    g.append(svg('circle', { class: 'dot', cx: 38, cy: -8, r: 4 }), svg('circle', { class: 'dot', cx: -38, cy: 8, r: 4 }));
+    g.append(
+      svg('circle', { class: 'dot', cx: 38, cy: -8, r: 4 }),
+      svg('circle', { class: 'dot', cx: -38, cy: 8, r: 4 }),
+    );
     g.append(write(i.text || '', 0, 0, 't', fit(i.text, 46)));
     if (i.sub) g.append(write(i.sub, 0, 33, 'sub', 13));
   },
@@ -97,7 +104,17 @@ export class Board {
         ['', 'now', 'set', 'done', 'bad', 'off'].map(c =>
           svg(
             'marker',
-            { id: 'tip' + c, class: c, viewBox: '0 0 10 10', refX: 8.5, refY: 5, markerWidth: 11, markerHeight: 11, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' },
+            {
+              id: 'arrow-' + c,
+              class: c,
+              viewBox: '0 0 10 10',
+              refX: 8.5,
+              refY: 5,
+              markerWidth: 11,
+              markerHeight: 11,
+              markerUnits: 'userSpaceOnUse',
+              orient: 'auto-start-reverse',
+            },
             svg('path', { d: 'M0 .8L9.500 5L0 9.200z' }),
           ),
         ),
@@ -167,7 +184,7 @@ export class Board {
       }
       Object.assign(q, { a, b, l, to: { o: l.look === 'off' ? 0.75 : 1 } });
       q.path.setAttribute('class', l.look || '');
-      if (l.arrow) q.path.setAttribute('marker-end', `url(#tip${l.look || ''})`);
+      if (l.arrow) q.path.setAttribute('marker-end', `url(#arrow-${l.look || ''})`);
       else q.path.removeAttribute('marker-end');
       if ((l.text || '') !== (q.text || '')) {
         q.text = l.text;
@@ -183,7 +200,8 @@ export class Board {
         }
       }
       if (q.tag) q.tag.setAttribute('class', `weight${l.text.length > 4 ? ' long' : ''} ${l.look || ''}`);
-      if (a.kind === 'box' && b.to.x < a.to.x - 5 && Math.abs(a.to.y - b.to.y) < 5 && a.to.x - b.to.x < 130) a.flip = true;
+      if (a.kind === 'box' && b.to.x < a.to.x - 5 && Math.abs(a.to.y - b.to.y) < 5 && a.to.x - b.to.x < 130)
+        a.flip = true;
       links.set(l.id, q);
     }
     for (const [id, t] of this.things) if (!things.has(id)) this.leave(t.g, t.o);
@@ -240,7 +258,12 @@ export class Board {
         left = [x - half[0] - 9 - w / 2, y, 'right'],
         corner = (dx, dy) => [x + dx * (half[0] * 0.8 + w / 2 + 3), y + dy * (half[1] + h / 2 + 3), ''],
         round = a?.kind === 'node',
-        list = a?.kind === 'slot' ? [right, left] : round ? [left, right, corner(-1, -1), corner(1, -1), up, down, corner(-1, 1), corner(1, 1)] : [down, up];
+        list =
+          a?.kind === 'slot'
+            ? [right, left]
+            : round
+              ? [left, right, corner(-1, -1), corner(1, -1), up, down, corner(-1, 1), corner(1, 1)]
+              : [down, up];
       for (let k = 1; k < 5; k++) list.push([down[0], down[1] + k * (h + 3), k ? 'more' : 'up']);
       if (a?.kind === 'slot') for (let k = 1; k < 4; k++) list.splice(k, 0, [right[0] + k * (w + 6), y, 'more']);
       let best = null,
@@ -262,8 +285,13 @@ export class Board {
       }
       if (t.key !== key) {
         t.key = key;
-        t.g.setAttribute('class', 'sign');
-        const tri = { up: `M-6 -11L0 -19L6 -11z`, down: `M-6 11L0 19L6 11z`, left: `M${2 - w / 2} -6L${-w / 2 - 7} 0L${2 - w / 2} 6z`, right: `M${w / 2 - 2} -6L${w / 2 + 7} 0L${w / 2 - 2} 6z` }[best[2]];
+        t.g.setAttribute('class', 'pin');
+        const tri = {
+          up: `M-6 -11L0 -19L6 -11z`,
+          down: `M-6 11L0 19L6 11z`,
+          left: `M${2 - w / 2} -6L${-w / 2 - 7} 0L${2 - w / 2} 6z`,
+          right: `M${w / 2 - 2} -6L${w / 2 + 7} 0L${w / 2 - 2} 6z`,
+        }[best[2]];
         t.g.replaceChildren(box(w, h, 6), write(s.text, 0, 0, 't', 15.5));
         if (tri) t.g.append(svg('path', { d: tri }));
       }
@@ -279,7 +307,12 @@ export class Board {
   measure(things) {
     let r = this.room && [...this.room];
     for (const t of things.values()) {
-      const q = [t.to.x - t.half[0] - t.wide, t.to.y - t.half[1] - t.high, t.to.x + t.half[0] + t.after, t.to.y + t.half[1] + t.low];
+      const q = [
+        t.to.x - t.half[0] - t.wide,
+        t.to.y - t.half[1] - t.high,
+        t.to.x + t.half[0] + t.after,
+        t.to.y + t.half[1] + t.low,
+      ];
       r = r ? [Math.min(r[0], q[0]), Math.min(r[1], q[1]), Math.max(r[2], q[2]), Math.max(r[3], q[3])] : q;
     }
     for (const q of this.links.values()) if (this.over(q)) r[1] = Math.min(r[1], q.a.to.y - 26 - this.over(q) - 22);
@@ -393,6 +426,12 @@ export class Board {
     const t = this.things.get(id);
     if (!t) return null;
     const r = t.g.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, text: t.g.querySelector('.t')?.textContent || '' };
+    return {
+      x: r.left + r.width / 2,
+      y: r.top + r.height / 2,
+      w: r.width,
+      h: r.height,
+      text: t.g.querySelector('.t')?.textContent || '',
+    };
   }
 }

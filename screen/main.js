@@ -8,7 +8,16 @@ import { FloorView } from './floor.js';
 import { CodePanel } from './code.js';
 import { Player } from './place.js';
 import { Game } from './play.js';
-import { builtPage, closePage, exercisesPage, lessonsPage, levelsPage, racePage, speedPage, vivaPage } from './pages.js';
+import {
+  builtPage,
+  closePage,
+  exercisesPage,
+  lessonsPage,
+  levelsPage,
+  racePage,
+  speedPage,
+  vivaPage,
+} from './pages.js';
 import { STARTERS } from './starters.js';
 import { Board } from './board.js';
 import { Explain, readTopics } from './explain.js';
@@ -444,7 +453,10 @@ class App {
     const e = this.exercises.find(x => x.id === id);
     this.crumbs(e.name, '');
     this.task = new Task(this, e);
+    this.code.lesson = null;
+    this.task.start();
     this.layout();
+    this.player.draw();
   }
   setFlat(on) {
     this.flat = on;
@@ -519,7 +531,12 @@ class App {
     const p = this.placeOf(lesson);
     c.append(
       el('div', 'seg', [
-        button(this.flat ? 'on' : '', 'Diagram', () => this.go(`learn/${lesson}`), 'Boxes and arrows, as in a textbook'),
+        button(
+          this.flat ? 'on' : '',
+          'Diagram',
+          () => this.go(`learn/${lesson}`),
+          'Boxes and arrows, as in a textbook',
+        ),
         button(this.flat ? '' : 'on', '3D', () => this.go(`${p.id}/${lesson}`), `The same step at ${p.name}`),
       ]),
     );
@@ -605,7 +622,9 @@ class App {
   /* ---------- small things ---------- */
   layout() {
     const inPlace =
-        (this.flat || this.view instanceof FloorView) && !body.classList.contains('starting') && this.under !== 'campus',
+        (this.flat || this.view instanceof FloorView) &&
+        !body.classList.contains('starting') &&
+        this.under !== 'campus',
       E = $('#explain');
     E.hidden = !this.flat || !inPlace || this.teaching || (!this.explain.open && !this.task);
     const right = inPlace ? this.code.width() : 0,
@@ -621,7 +640,7 @@ class App {
         : { left: 14, right: right + 4, top: inPlace ? ($('#tabs').hidden ? 74 : 84) : 14, bottom: b + 30 },
     );
     let o = $('#opencode');
-    if (inPlace && !this.code.open && this.playing == null) {
+    if (inPlace && !this.code.open && this.playing == null && !this.task) {
       if (!o) {
         o = button('main', [icon('code'), ' C++ code'], () => this.code.toggle(true));
         o.id = 'opencode';
@@ -673,7 +692,7 @@ class App {
       if (!$('#pop').hidden) return this.closePop();
       if (!$('#page').hidden) return this.back();
       if (!body.classList.contains('starting') && this.under && this.under !== 'campus')
-        return this.go(this.playing != null ? this.under : 'campus');
+        return this.go(this.playing != null ? this.under : this.task ? 'exercises' : this.flat ? 'topics' : 'campus');
       return;
     }
     if (!$('#page').hidden) {

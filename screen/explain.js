@@ -49,7 +49,11 @@ export class Explain {
         .map(o => {
           const e = (this.ops[o.func] = el('div', 'way', [
             el('h4', '', [el('code', '', `${o.func}()`), o.cost ? el('span', 'cost', o.cost) : null]),
-            el('ol', '', t.ops[o.func].map(s => rich(s, el('li')))),
+            el(
+              'ol',
+              '',
+              t.ops[o.func].map(s => rich(s, el('li'))),
+            ),
           ]));
           return e;
         }),
@@ -78,6 +82,7 @@ export class Explain {
     if (!e) return;
     const top = e.offsetTop - 14,
       b = this.box;
-    if (top < b.scrollTop || top + e.offsetHeight > b.scrollTop + b.clientHeight) b.scrollTo({ top, behavior: 'smooth' });
+    if (top < b.scrollTop || top + e.offsetHeight > b.scrollTop + b.clientHeight)
+      b.scrollTo({ top, behavior: 'smooth' });
   }
 }

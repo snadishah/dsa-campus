@@ -38,14 +38,14 @@ export function paintCode(source, hidden = () => false) {
   return { box, rows };
 }
 
-const secret = line => /^\s*\/\/@/.test(line);
+export const secret = line => /^\s*\/\/@/.test(line);
 // the //@ lines tell the app which buttons to show; they are hidden, and put back after editing
-const strip = source =>
+export const strip = source =>
   source
     .split('\n')
     .filter(l => !secret(l))
     .join('\n');
-function unite(source, edited) {
+export function unite(source, edited) {
   const out = edited.split('\n'),
     old = source.split('\n'),
     top = [];
@@ -76,6 +76,65 @@ function unite(source, edited) {
       return from[k] || 1;
     },
   }; // line: where a line of the joined text is in the editor
+}
+
+// a text box with coloured C++ in it; mark(line) paints one line
+export function editor(text, { change, run }) {
+  const area = el('textarea'),
+    pre = el('pre'),
+    nums = el('div', 'nums'),
+    band = el('div', 'band'),
+    wrap = el('div', 'edit', el('div', '', [band, nums, pre, area]));
+  area.value = text;
+  area.spellcheck = false;
+  area.setAttribute('aria-label', 'Your C++ code');
+  area.autocapitalize = 'off';
+  band.hidden = true;
+  const paint = () => {
+    pre.textContent = '';
+    const { rows } = paintCode(area.value);
+    for (const r of rows.slice(1)) pre.append(...r.lastChild.childNodes, '\n');
+    nums.textContent = rows
+      .slice(1)
+      .map((_, i) => i + 1)
+      .join('\n');
+  };
+  area.oninput = () => {
+    paint();
+    band.hidden = true;
+    change(area.value);
+  };
+  area.onkeydown = e => {
+    e.stopPropagation();
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      document.execCommand('insertText', false, '    ');
+    }
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      run();
+    }
+    if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
+      const line = area.value.slice(0, area.selectionStart).split('\n').pop(),
+        pad = line.match(/^\s*/)[0] + (/\{\s*$/.test(line) ? '    ' : '');
+      if (pad) {
+        e.preventDefault();
+        document.execCommand('insertText', false, '\n' + pad);
+      }
+    }
+    if (e.key === 'Escape') area.blur();
+  };
+  paint();
+  const mark = (n, look = '') => {
+    band.hidden = !n;
+    if (!n) return;
+    band.className = 'band ' + look;
+    const y = 4 + (n - 1) * 22;
+    band.style.top = y + 'px';
+    if (y < wrap.scrollTop + 30 || y > wrap.scrollTop + wrap.clientHeight - 60)
+      wrap.scrollTop = Math.max(0, y - wrap.clientHeight * 0.4);
+  };
+  return { wrap, area, mark };
 }
 
 export class CodePanel {
@@ -174,63 +233,13 @@ export class CodePanel {
 
   drawEditor() {
     const text = this.draft ?? strip(this.lesson.source),
-      area = el('textarea'),
-      pre = el('pre'),
-      nums = el('div', 'nums'),
-      band = el('div', 'band'),
-      wrap = el('div', 'edit', el('div', '', [band, nums, pre, area]));
-    area.value = text;
-    area.spellcheck = false;
-    area.setAttribute('aria-label', 'Your C++ code');
-    area.autocapitalize = 'off';
-    band.hidden = true;
-    const paint = () => {
-      const v = area.value;
-      this.draft = v;
-      pre.textContent = '';
-      const { rows } = paintCode(v);
-      for (const r of rows.slice(1)) {
-        pre.append(...r.lastChild.childNodes, '\n');
-      }
-      nums.textContent = rows
-        .slice(1)
-        .map((_, i) => i + 1)
-        .join('\n');
-    };
-    area.oninput = () => {
-      paint();
-      band.hidden = true;
-    };
-    area.onkeydown = e => {
-      e.stopPropagation();
-      if (e.key === 'Tab') {
-        e.preventDefault();
-        document.execCommand('insertText', false, '    ');
-      }
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        this.run();
-      }
-      if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
-        const line = area.value.slice(0, area.selectionStart).split('\n').pop(),
-          pad = line.match(/^\s*/)[0] + (/\{\s*$/.test(line) ? '    ' : '');
-        if (pad) {
-          e.preventDefault();
-          document.execCommand('insertText', false, '\n' + pad);
-        }
-      }
-      if (e.key === 'Escape') area.blur();
-    };
-    paint();
-    this.box.append(wrap);
+      e = editor(text, { change: v => (this.draft = v), run: () => this.run() });
+    this.draft = text;
+    this.box.append(e.wrap);
     if (this.problem) {
       const n = this.lineOf ? this.lineOf(this.problem.line) : unite(this.lesson.source, text).line(this.problem.line);
-      band.hidden = false;
-      band.style.top = 4 + (n - 1) * 22 + 'px';
       this.box.append(el('div', 'problem', [el('b', '', `Line ${n}`), rich(this.problem.text)]));
-      setTimeout(() => {
-        wrap.scrollTop = Math.max(0, n * 22 - 160);
-      });
+      setTimeout(() => e.mark(n));
     }
     const starters =
       this.lesson.id === 'lab'
@@ -275,6 +284,7 @@ export class CodePanel {
   // the line that runs now, or what is in the memory
   step(s) {
     this.last = s;
+    if (this.app.task) return this.app.task.step(s);
     if (this.box.hidden) return;
     if (this.tab === 'memory') {
       const m = this.memory;

@@ -538,14 +538,14 @@ body:not(.starting) #start {
 /* ---------- the bar ---------- */
 #bar {
   position: fixed;
-  left: calc((100vw - var(--right, 0px)) / 2);
+  left: calc((100vw + var(--left, 0px) - var(--right, 0px)) / 2);
   bottom: 18px;
   transform: translateX(-50%);
   background: #fff;
   border-radius: 15px;
   box-shadow: var(--shadow);
   z-index: 10;
-  max-width: calc(100vw - var(--right, 0px) - 32px);
+  max-width: calc(100vw - var(--left, 0px) - var(--right, 0px) - 32px);
   transition:
     left 0.5s var(--out),
     transform 0.5s var(--out),
@@ -606,7 +606,7 @@ body.starting #bar {
   background: var(--pale);
 }
 #bar.place {
-  width: min(1010px, calc(100vw - var(--right, 0px) - 32px));
+  width: min(1010px, calc(100vw - var(--left, 0px) - var(--right, 0px) - 32px));
 }
 #bar.place.game {
   width: min(1160px, calc(100vw - 32px));
@@ -1681,4 +1681,414 @@ body.starting #bar {
 }
 #page .chart + .lead {
   margin-top: 14px;
+}
+
+/* ---------- the plain view: explanation, diagram, code ---------- */
+#start .big {
+  display: block;
+  width: 290px;
+  text-align: center;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.second {
+  background: #fff;
+  color: var(--blue);
+  font-weight: 600;
+  border-radius: 11px;
+  font-size: 22px;
+  padding: 15px 44px;
+  margin-top: 12px;
+  line-height: 1.2;
+  box-shadow: var(--shadow);
+}
+.second:hover {
+  background: var(--pale);
+}
+body.flat #stage canvas,
+body.flat .tags {
+  visibility: hidden;
+}
+body.flat .tags > * {
+  display: none;
+}
+body.flat {
+  --pw: clamp(390px, 33vw, 560px);
+}
+#crumbs .seg {
+  margin: 0 0 0 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+#crumbs .seg button {
+  box-shadow: none;
+  padding: 8px 13px;
+  border-radius: 7px;
+  font-size: 15px;
+}
+#crumbs .seg button.on {
+  background: var(--blue);
+  color: #fff;
+}
+#explain {
+  position: fixed;
+  left: 14px;
+  top: 72px;
+  bottom: 14px;
+  width: clamp(256px, 20vw, 350px);
+  background: #fff;
+  border-radius: 15px;
+  box-shadow: var(--shadow);
+  z-index: 4;
+  padding: 18px 18px 8px;
+  overflow: auto;
+  line-height: 1.45;
+}
+#explain section {
+  margin-bottom: 20px;
+}
+#explain h3 {
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+#explain p + p {
+  margin-top: 8px;
+}
+#explain .way {
+  margin: 10px -10px 0;
+  padding: 8px 10px 8px;
+  border-radius: 9px;
+  transition: background 0.2s;
+}
+#explain .way.on {
+  background: var(--pale);
+}
+#explain h4 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 15px;
+}
+#explain h4 code {
+  font-weight: 600;
+}
+#explain .cost {
+  font: 400 13.5px var(--mono);
+  color: var(--soft);
+  white-space: nowrap;
+}
+#explain ol {
+  padding-left: 21px;
+  margin-top: 3px;
+}
+#explain li::marker {
+  color: var(--soft);
+}
+#explain li + li {
+  margin-top: 3px;
+}
+#explain .opt {
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+}
+#explain .plain {
+  display: flex;
+  margin: 0 0 8px -14px;
+  color: var(--blue2);
+}
+#explain .about {
+  color: var(--soft);
+  font-size: 15px;
+}
+.link {
+  color: var(--blue2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#explain .result {
+  margin: 0 -8px 20px;
+  padding: 13px 14px 14px;
+  border-radius: 11px;
+  background: #fdeeeb;
+}
+#explain .result.right {
+  background: var(--donepale);
+}
+#explain .result .main {
+  margin-top: 10px;
+}
+#explain .result h3 {
+  color: var(--bad);
+}
+#explain .result.right h3 {
+  color: #14633b;
+}
+#explain pre {
+  font: 600 14px/1.5 var(--mono);
+  background: #fff;
+  border-radius: 7px;
+  padding: 8px 10px;
+  margin: 6px 0 8px;
+  white-space: pre-wrap;
+}
+#explain dl {
+  margin-bottom: 8px;
+}
+#explain dt {
+  font-size: 14.5px;
+  color: var(--soft);
+}
+#explain dd {
+  margin: 0 0 4px;
+  font: 600 14.5px/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+#panel .title {
+  padding: 7px 4px;
+  font-weight: 800;
+}
+.edit .band.now {
+  background: var(--now);
+}
+.edit .band.here {
+  background: var(--pale);
+}
+#board {
+  position: fixed;
+  left: calc(var(--left, 0px) + 14px);
+  right: calc(var(--right, 0px) + 14px);
+  top: 72px;
+  bottom: var(--foot, 100px);
+}
+#board .vars {
+  height: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+}
+#board .vars span {
+  font: 600 14.5px/1 var(--mono);
+  background: #fff;
+  border-radius: 7px;
+  padding: 8px 10px 7px;
+  white-space: nowrap;
+}
+#board .vars i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--soft);
+}
+#board .vars .now {
+  background: var(--now);
+}
+#board .vars .set {
+  background: var(--set);
+}
+#board .vars .now i,
+#board .vars .set i {
+  color: var(--ink);
+}
+#board svg {
+  display: block;
+  width: 100%;
+  height: calc(100% - 46px);
+  margin-top: 6px;
+}
+#board rect,
+#board circle {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+#board text {
+  font-family: var(--mono);
+  font-weight: 600;
+  fill: var(--ink);
+}
+#board .sub {
+  font-weight: 400;
+  fill: var(--soft);
+}
+#board .nil {
+  font-weight: 400;
+  fill: var(--soft);
+}
+#board .in,
+#board .peg path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+#board .peg path {
+  stroke-width: 5;
+  stroke: #8492a5;
+  stroke-linecap: round;
+}
+#board .dot {
+  fill: var(--ink);
+  stroke: none;
+}
+#board .value rect,
+#board .letter rect,
+#board .disk rect {
+  fill: var(--pale);
+  stroke: var(--blue2);
+}
+#board .bar rect {
+  fill: #a9c6e8;
+  stroke: var(--blue2);
+}
+#board .aside rect,
+#board .aside circle {
+  fill: var(--pale);
+}
+#board .dark rect {
+  fill: #cfd8e3;
+}
+#board .head rect {
+  fill: var(--quiet);
+}
+#board .head .t {
+  fill: var(--soft);
+}
+#board .now rect,
+#board .now circle:not(.dot) {
+  fill: var(--now);
+  stroke: var(--ink);
+}
+#board .set rect,
+#board .set circle:not(.dot) {
+  fill: var(--set);
+  stroke: var(--ink);
+}
+#board .done rect,
+#board .done circle:not(.dot) {
+  fill: var(--donepale);
+  stroke: var(--done);
+}
+#board .bad rect,
+#board .bad circle:not(.dot) {
+  fill: #f8cdc6;
+  stroke: var(--bad);
+}
+#board svg > g:first-of-type path {
+  fill: none;
+  stroke: #44546a;
+  stroke-width: 1.9;
+}
+#board svg > g:first-of-type path.now {
+  stroke: #c98a00;
+  stroke-width: 4;
+}
+#board svg > g:first-of-type path.set {
+  stroke: #d9690b;
+  stroke-width: 3.2;
+}
+#board svg > g:first-of-type path.done {
+  stroke: var(--done);
+  stroke-width: 4;
+}
+#board svg > g:first-of-type path.bad {
+  stroke: var(--bad);
+  stroke-width: 3.2;
+}
+#board svg > g:first-of-type path.off {
+  stroke: #94a2b4;
+}
+#board marker path {
+  fill: #44546a;
+}
+#board marker.now path {
+  fill: #c98a00;
+}
+#board marker.set path {
+  fill: #d9690b;
+}
+#board marker.done path {
+  fill: var(--done);
+}
+#board marker.bad path {
+  fill: var(--bad);
+}
+#board marker.off path {
+  fill: #94a2b4;
+}
+#board .pin rect,
+#board .pin path {
+  fill: var(--blue);
+  stroke: none;
+}
+#board .pin text {
+  fill: #fff;
+}
+#board .weight rect {
+  fill: var(--page);
+  stroke: none;
+}
+#board .weight.now rect {
+  fill: var(--now);
+}
+#board .weight.done rect {
+  fill: var(--donepale);
+}
+#board .weight.long text {
+  paint-order: stroke;
+  stroke: var(--page);
+  stroke-width: 5px;
+  font-weight: 400;
+}
+.fly {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  pointer-events: none;
+  background: #fff;
+  border: 2px solid var(--blue);
+  border-radius: 8px;
+  font: 600 17px/1 var(--mono);
+  padding: 9px 11px;
+}
+.op b.mono {
+  font: 600 15px/1.2 var(--mono);
+}
+body.flat .op > button {
+  text-align: left;
+}
+.op > button small.price {
+  display: block;
+  margin-top: 2px;
+  font: 400 13px/1.2 var(--mono);
+}
+.teachers {
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  max-width: 76ch;
+}
+
+/* ---------- class mode: for the projector ---------- */
+body.class {
+  --pw: clamp(480px, 40vw, 820px);
+}
+body.class .code {
+  font-size: clamp(16px, 1.32vw, 25px);
+  line-height: 1.6;
+}
+body.class #bar.place .words p {
+  font-size: clamp(22px, 1.75vw, 34px);
+}
+body.class #board .vars {
+  height: 46px;
+}
+body.class #board .vars span {
+  font-size: clamp(17px, 1.4vw, 26px);
+}
+body.class .memory td {
+  font-size: 18px;
 }
