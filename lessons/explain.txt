@@ -1,0 +1,238 @@
+# The explanations next to the diagram. "@id" starts a topic. Then:
+#   what: / how: / when: / care:     one text each
+#   functionName:                    the steps of this function, with " / " between them
+
+@array
+what: An array is a row of boxes that lie side by side in memory. Every box has a number, the **index**, and the first one is 0.
+how: The computer knows where the array starts and how big one box is. So it can work out the address of `a[5]` at once, without looking at the other boxes.
+insertAt: Start at the last value. / Move every value one box to the right, until box `index` is free. / Write the new value there and make `n` one bigger.
+deleteAt: Start at box `index`. / Copy every value after it one box to the left. / Make `n` one smaller.
+linearSearch: Look at box 0, then 1, then 2 ... / Stop when the value is found. / If the end is reached, it is not there: return -1.
+reverse: Put one finger on the first value and one on the last. / Swap them, and move both fingers one step inwards. / Stop when they meet.
+largest: Take the first value as the best so far. / Compare it with every other value. / If one is bigger, it is the new best.
+when: Use it when you often ask for "number 5", or when you go through everything from the start to the end.
+care: The last index is `n - 1`, not `n`. Reading outside the array is a mistake that C++ does not report.
+
+@search
+what: Binary search finds a value in an array that is already **sorted**. With every look it throws away half of what is left.
+how: `low` and `high` mark the part where the value can still be. `mid` is the middle of this part.
+binarySearch: Look at the middle value. / If it is the one, finish. / If it is too small, go on in the right half: `low = mid + 1`. / If it is too big, go on in the left half: `high = mid - 1`. / If `low` is bigger than `high`, the value is not there.
+linearSearch: Look at every value from the start. / It also works when the array is not sorted, but it is slow.
+lowerBound: The same idea, but it looks for the first place whose value is not smaller than the key. / This is where the key could be inserted, so that the array stays sorted.
+when: Use it on sorted data that you search often. For one million values it needs about 20 looks.
+care: It gives wrong answers when the array is not sorted. Sorting first costs O(n log n), so for one single search a linear search is better.
+
+@sorting
+what: Sorting puts values in order. All these methods give the same result, but they need very different numbers of steps.
+how: The yellow values are being compared, and the orange ones have just changed.
+bubbleSort: Compare two neighbours, and swap them if they are in the wrong order. / After one round the biggest value is at the end. / Repeat with the rest. Stop early if a round had no swap.
+selectionSort: Find the smallest value of the part that is not sorted yet. / Swap it to the front of this part. / Repeat with the rest.
+insertionSort: Take the next value out: this is `key`. / Move all bigger values before it one place to the right. / Put `key` into the gap.
+mergeSort: Cut the array into two halves, and sort each half in the same way. / Merge the two sorted halves: always take the smaller of the two front values. / A spare array is needed for this.
+quickSort: Take the last value as the **pivot**. / Put all smaller values on its left and all bigger ones on its right. / Now the pivot is in its final place. Sort both sides in the same way.
+countingSort: Count how often each value appears. / Write each value back that many times, from the smallest to the biggest. / No two values are ever compared.
+when: Insertion sort is good for short or nearly sorted arrays. Merge sort is always O(n log n). Quick sort is usually the fastest in practice.
+care: Quick sort becomes O(n²) if the pivot is always the smallest or the biggest value, for example when the array is already sorted and you take the last value.
+
+@stack
+what: A stack is a pile. You can only put something **on top** and take something **from the top**. Last in, first out: **LIFO**.
+how: The values are in an array. The variable `top` is the index of the highest one, and -1 means that the stack is empty.
+push: Is the stack full? Then stop. / Make `top` one bigger. / Write the value into `items[top]`.
+pop: Is the stack empty? Then stop. / Remember the value at `top`. / Make `top` one smaller and return the value.
+balanced: Read the text letter by letter. / An opening bracket is pushed. / A closing bracket must match the one that is popped. / At the end the stack must be empty.
+when: Undo, the Back button, function calls and checking brackets all work with a stack.
+care: Pop from an empty stack is called **underflow**, push on a full one is called **overflow**. Check both first.
+
+@queue
+what: A queue is a waiting line. You join at the **rear** and leave at the **front**. First in, first out: **FIFO**.
+how: The values are in an array. When `rear` reaches the last box, the next one is box 0 again. This is done by `% SIZE` and it is called a **circular** queue.
+enqueue: Is the queue full? It is, when `(rear + 1) % SIZE` is equal to `front`. / If it was empty, `front` becomes 0. / Move `rear` one box on and write the value there.
+dequeue: Is the queue empty? Then stop. / Remember the value at `front`. / If it was the last one, set both to -1. If not, move `front` one box on. / Return the value.
+when: Printer jobs, tasks of the processor, and breadth-first search in a graph.
+care: In a simple queue without `% SIZE`, the boxes at the start are never used again, and the queue seems full although it is not.
+
+@singly
+what: A linked list is made of **nodes**. Every node has a value and a pointer `next` to the node after it. The last `next` is null.
+how: The nodes can lie anywhere in memory. The program only remembers the first one, `head`. To get to another node, it must follow the arrows.
+addHead: Make a new node. / Its `next` points at the old first node. / `head` points at the new node.
+addTail: Make a new node. / If the list is empty, it becomes the head. / If not, walk to the last node and let its `next` point at the new one.
+removeValue: Walk until the next node has this value. / Let the arrow jump over it: `next = next->next`. / Delete the node.
+reverse: Use three pointers: the node before, this node, and the one after. / Remember the node after. / Turn the arrow of this node back. / Move on by one. At the end, the last node is the new head.
+middle: `slow` goes one step, `fast` goes two. / When `fast` is at the end, `slow` is in the middle.
+leak: `head` moves on, but the old first node is not deleted. / Nothing points at it any more, so nobody can delete it. This is a **memory leak**.
+when: Use it when you often add and remove at the start, and when you do not know how many values will come.
+care: Save the next pointer **before** you change it. If you lose the only arrow to a node, the rest of the list is lost too.
+
+@doubly
+what: In a doubly linked list every node has **two** pointers: `next` to the node after it and `prev` to the node before it.
+how: The program remembers the first node, `head`, and the last node, `tail`. You can walk in both directions.
+addHead: Make a new node whose `next` is the old head. / The `prev` of the old head points at the new node. / `head` points at the new node.
+addTail: Make a new node whose `prev` is the old tail. / The `next` of the old tail points at the new node. / `tail` points at the new node.
+removeTail: Go one node back with `tail->prev`. / Its `next` becomes null. / Delete the old tail. No walking is needed.
+removeValue: Walk to the node. / The node before it and the node after it now point at each other. / Delete the node.
+when: The Back and Forward buttons, music players, and lists where you often remove from the end.
+care: Every change needs up to four arrows. If you forget one, the list is right in one direction and wrong in the other.
+
+@circular
+what: In a circular list the last node does not point at null. It points back at the **first** node, so there is no end.
+how: The program remembers the last node, `tail`. The first node is `tail->next`, so both ends are reached in one step.
+addTail: Make a new node that points at the first node. / The old last node points at the new one. / `tail` moves to the new node.
+removeHead: The last node now points at the second node. / Delete the old first node.
+josephus: Go around the circle and count to `k`. / The node at this count is removed. / Go on from there, until only one node is left.
+when: Games where the players take turns, and sharing the processor between programs (round robin).
+care: A loop that waits for null never ends here. Stop when you are back at the node where you began.
+
+@bst
+what: A binary search tree is made of nodes with up to two children. Everything on the **left** is smaller, everything on the **right** is bigger.
+how: At every node you ask one question: smaller or bigger? So you never look at the other half.
+insert: Start at the root. / Smaller goes left, bigger goes right. / At the first empty place, add the new node.
+search: Start at the root. / If it is the value, finish. / If the value is smaller go left, if it is bigger go right. / If you arrive at null, it is not in the tree.
+remove: Find the node. / No child: just delete it. / One child: the child takes its place. / Two children: copy the smallest value of the right side into the node, then delete that smallest node.
+inOrder: First the left side, then the node, then the right side. / In a search tree this gives the values in sorted order.
+preOrder: First the node, then the left side, then the right side. / This order is good for copying a tree.
+levelOrder: Level by level, from the top down. / A queue remembers the nodes that still have to be visited.
+height: The height of an empty tree is 0. / If not, it is 1 plus the height of the taller side.
+when: Use it when the data must stay sorted while values come and go.
+care: If the values arrive in sorted order, the tree becomes one long line, and every search is O(n). An AVL tree repairs this.
+
+@avl
+what: An AVL tree is a binary search tree that keeps itself **balanced**. At every node, the heights of the two sides differ by at most 1.
+how: Every node stores its height. Balance means height of the left side minus height of the right side. If it becomes 2 or -2, the tree **rotates** there.
+insert: Insert as in a normal search tree. / On the way back up, work out the new heights. / Left-left: rotate right. Right-right: rotate left. / Left-right: first rotate the child left, then the node right. Right-left: the other way round.
+remove: Remove as in a normal search tree. / On the way back up, check the balance of every node and rotate if needed.
+search: The same as in a normal search tree. It is always quick, because the tree is never tall.
+when: Use it when you search much more often than you change the data.
+care: Rotate at the **lowest** node that is out of balance. After a rotation, first update the height of the node that went down.
+
+@heap
+what: A max heap is a tree in which every parent is **bigger** than its children. So the biggest value is always on top.
+how: The tree is kept in an array, without pointers. The children of place `i` are at `2i + 1` and `2i + 2`, and its parent is at `(i - 1) / 2`.
+insert: Put the value at the end of the array. / While it is bigger than its parent, swap them. This is called **sift up**.
+takeMax: The top is the answer. / Move the last value to the top. / While a child is bigger, swap with the bigger child. This is called **sift down**.
+buildHeap: Start at the last node that has a child. / Sift it down, then go on to the node before it, up to the root. / This is only O(n).
+heapSort: First make a heap. / Swap the top with the last value, and make the heap one smaller. / Sift the new top down and repeat.
+when: Use it when you always need the biggest or the smallest: emergency rooms, task planning, Dijkstra.
+care: A heap is not sorted. Only the top is sure, so searching any other value is O(n).
+
+@trie
+what: A trie stores words letter by letter. Words that start in the same way **share** the same path.
+how: Every node has one arrow for each possible next letter. A mark tells where a word ends.
+insert: Start at the root. / For each letter follow its arrow, and make a new node if there is none. / Mark the last node as the end of a word.
+search: Follow the letters. / If an arrow is missing, the word is not there. / At the last letter, check the end mark.
+startsWith: Follow the letters of the beginning. / Everything below this node starts with these letters.
+when: Suggestions while you type, spelling checks, and the search box of this app.
+care: "car" can be on the path of "card" without being a word itself. Do not forget the end mark.
+
+@segment
+what: A segment tree answers questions such as "what is the sum from place 2 to place 6?" quickly, also when the values change.
+how: Every leaf is one value. Every other node holds the sum of its two children.
+rangeSum: Start at the root. / If the node is completely inside the question, take its sum. / If it is completely outside, take 0. / If not, ask both children and add.
+change: Go down to the leaf and change it. / On the way back up, work out the sums again.
+buildAll: Fill the leaves with the values. / Every parent is the sum of its children.
+when: Use it when you need many sums, and many changes in between.
+care: If the values never change, a simple list of running sums is easier and faster.
+
+@huffman
+what: Huffman coding writes a text with **fewer bits**. Letters that appear often get short codes, rare letters get long ones.
+how: The codes come from a tree. Left means 0 and right means 1. The letters are the leaves, so no code is the beginning of another one.
+build: Count how often every letter appears. Each letter is a small tree. / Take the two lightest trees and join them under a new node. / Repeat until one tree is left.
+showCodes: Walk from the root to each letter. / Write 0 for left and 1 for right.
+when: ZIP files, JPEG pictures and MP3 music use it.
+care: The receiver needs the same tree, or the bits mean nothing.
+
+@chaining
+what: A hash table finds things by working out **where** they are. The key is turned into an index by a hash function, here `key % 7`.
+how: Two keys can get the same index. This is a **collision**. With chaining, every box holds a linked list, so both fit.
+insert: Work out the box: `key % SIZE`. / Put a new node at the front of the list in this box.
+search: Work out the box. / Walk only through the list in this box.
+remove: Work out the box and find the node in its list. / Let the arrow jump over it and delete it.
+when: Dictionaries, phone books and databases: everywhere where you look things up by a name.
+care: If there are far more keys than boxes, the lists become long. Then the table must grow, and every key gets a new place.
+
+@probing
+what: This is also a hash table, but everything lives in **one array**. If a box is taken, the next one is tried. This is called linear probing.
+how: The first try is `key % SIZE`. After the last box comes box 0.
+insert: Work out the first box. / While the box is taken, go to the next one. / Write the key there.
+search: Work out the first box and go on box by box. / Stop when you find the key, or when you come to an **empty** box.
+remove: Find the key. / Write the mark -1 for "deleted" into the box, not 0 for "empty".
+when: Use it when the number of keys is known and the table is never more than about 70% full.
+care: If you empty the box when you delete, later searches stop too early, and keys after it cannot be found.
+
+@traverse
+what: A graph is made of **nodes** and **edges** between them. Traversal means visiting every node that can be reached.
+how: The table `g` tells which nodes are joined. A list `visited` makes sure that no node is visited twice.
+bfs: Put the start into a **queue**. / Take the first node out and visit all its neighbours that are new. / They go to the end of the queue. So the near nodes come first.
+dfs: Visit a node. / Go to its first new neighbour, and from there on in the same way. / When there is no new neighbour, go one step back. Recursion is a **stack**.
+when: BFS finds the way with the fewest edges. DFS finds loops and connected parts.
+care: Without `visited` the program runs in circles forever. With a table of all pairs it costs O(V²), with lists of neighbours O(V + E).
+
+@dijkstra
+what: Dijkstra finds the **shortest way** from one node to all others, when every edge has a length.
+how: `dist` holds the best length that is known so far. At the start it is 0 for the first node and ∞ for all others.
+dijkstra: Take the node with the smallest `dist` that is not done. It is now final. / Look at all its neighbours. / Is the way through this node shorter? Then write down the new length, and this node as `parent`. / Repeat until all nodes are done.
+when: Maps, the way of packets through a network, and games.
+care: It does not work with negative lengths. Use Bellman-Ford for these. With a heap, Dijkstra needs O((V + E) log V).
+
+@spanning
+what: A **spanning tree** joins all nodes without a circle. The **minimum** spanning tree is the one with the lowest total cost.
+how: A graph with `n` nodes needs exactly `n - 1` edges for this.
+prim: Start with one node. / Of all edges that lead out of the tree, take the cheapest. / Repeat until every node is in the tree.
+kruskal: Take the cheapest edge of all. / If its two ends are already joined, leave it out, because it would close a circle. / Repeat until `n - 1` edges are chosen.
+when: Laying cables, pipes or roads as cheaply as possible.
+care: The tree has the lowest total, but the way between two nodes in it is not always the shortest way. That is a job for Dijkstra.
+
+@dsu
+what: Disjoint sets answer one question very quickly: are these two in the **same group**?
+how: Every group is a tree, and its root is the leader. `parent` tells who stands above each one. A leader is its own parent.
+find: Follow `parent` up to the leader. / On the way back, let everybody point straight at the leader. This is **path compression**.
+join: Find both leaders. / If they are the same, there is nothing to do. / If not, the leader of the smaller group follows the other one.
+same: Find both leaders and compare them.
+when: Kruskal uses it to find circles. It also finds connected parts of a picture or a network.
+care: Always join the **leaders**, not the two members themselves.
+
+@topo
+what: Topological sort puts tasks in an order in which every task comes **after** all tasks that it needs.
+how: An arrow from A to B means "A before B". `waiting` counts how many tasks are still needed by each one.
+topologicalSort: Count the arrows that come into every node. / Take a node with 0: it can be done now. / Remove its arrows, so the nodes after it wait for one less. / Repeat until all are done.
+when: Courses and their requirements, building a program from many files, project plans.
+care: If there is a circle, no node has 0 at some point, and there is no order.
+
+@recursion
+what: A recursive function **calls itself** with a smaller problem, until the problem is so small that the answer is known.
+how: Every call waits for the answer of the call below it. The small case where it stops is the **base case**.
+factorial: `n!` is `n` times `(n - 1)!`. / The base case is 1.
+fib: Every number is the sum of the two before it. / The same calls are made again and again, so this is very slow.
+fastFib: The same, but every answer is written down. / If an answer is known, it is not worked out again.
+gcd: The greatest common divisor of `a` and `b` is the same as that of `b` and `a % b`. / When `b` is 0, the answer is `a`.
+power: Work out the half power once and multiply it with itself. / If the exponent is odd, multiply one more time.
+when: Trees, divide and conquer, and problems that contain smaller copies of themselves.
+care: Without a base case it never stops. The computer then runs out of stack memory: **stack overflow**.
+
+@hanoi
+what: Move a tower of disks from one peg to another. Only one disk at a time, and never a big one on a smaller one.
+how: Do not think about every move. Think about the biggest disk: everything above it must be out of the way.
+solve: Move the `n - 1` upper disks to the spare peg, in the same way. / Move the biggest disk to the goal. / Move the `n - 1` disks from the spare peg on top of it.
+when: It is the classic example for recursion.
+care: `n` disks need `2^n - 1` moves. With 64 disks and one move per second it would take longer than the universe is old.
+
+@queens
+what: Put `n` queens on a chess board, so that no two of them stand in the same row, column or diagonal.
+how: This is **backtracking**: try something, and if it does not work, take it back and try the next thing.
+solve: Go to the first free row. / Try each column that is safe, and put a queen there. / Go on with the next row. / If no column is safe, go one row back and move that queen.
+when: Sudoku, mazes, timetables: problems with many choices and strict rules.
+care: Do not forget to take the queen away when you go back.
+
+@dp
+what: Dynamic programming solves small problems first and **writes down** every answer in a table. Bigger problems use these answers.
+how: Each box of the table needs only a few boxes that are already filled.
+editDistance: The first row and column are 0, 1, 2 ... / Same letters: copy the box on the upper left. / Different letters: take the smallest of the three boxes next to it and add 1.
+lcs: Same letters: upper left box plus 1. / Different letters: the bigger one of the box above and the box on the left.
+gridPaths: In the first row and column there is only 1 way. / Every other box is the one above plus the one on the left.
+when: Use it when a recursion would solve the same small problem many times.
+care: Fill the table in an order in which the needed boxes are already there.
+
+@lab
+what: Write any small C++ program here. Everything that you build is drawn: variables, arrays, and nodes that are joined by pointers.
+how: Write your code on the right and press **Run my code**. Then go through it step by step, forwards and backwards. The button **Examples** has programs to start with.
+when: Use it for your lab work. If a pointer goes wrong, you see it at the moment when it happens.
+care: This small C++ has no templates, no inheritance and none of the ready containers such as `vector`. Here you build them yourself.

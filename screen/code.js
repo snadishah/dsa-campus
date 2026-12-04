@@ -105,6 +105,7 @@ export class CodePanel {
   }
   draw() {
     const b = this.box;
+    if (this.app.task) return this.app.task.panel(b);
     b.hidden = !this.open || !this.lesson || !!this.app.playing;
     b.textContent = '';
     if (b.hidden) return;

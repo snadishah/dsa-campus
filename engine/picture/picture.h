@@ -54,5 +54,5 @@ struct Picture {
     void write(Json& j) const;
 };
 
-Picture lessonPicture(const Vm& vm, const Lesson& lesson);      // the step that the machine is showing
+Picture lessonPicture(const Vm& vm, const Lesson& lesson, bool flat = false);   // the step that the machine is showing; flat: as a textbook diagram
 Picture gamePicture(int level, const Game& game, int chosen);   // chosen: a node that was picked first, or -1

@@ -29,8 +29,10 @@ export class Player {
     this.done = null;
     this.values = Object.fromEntries(lesson.ops.map(o => [o.func, o.params.map(p => p.value)]));
     this.last = null;
+    this.calls = [];
+    this.peek = null;
     this.seek(lesson.at, 0.01);
-    const n = this.picture.items.filter(i => /^n\d+$/.test(i.id) && /[a-z]{2}/i.test(i.text || ''));
+    const n = this.step.picture.items.filter(i => /^n\d+$/.test(i.id) && /[a-z]{2}/i.test(i.text || ''));
     this.named = n.length ? Object.fromEntries(n.map(i => [i.id.slice(1), i.text])) : null;
   }
   get pace() {
@@ -51,14 +53,18 @@ export class Player {
       return;
     }
     this.bad = false;
+    this.calls.push(call);
+    this.app.explain.mark(op?.func || call.split('(')[0]);
     this.from = r.from;
     this.to = r.to;
     this.problem = r.problem || null;
     this.busy = true;
-    this.auto = true;
+    this.auto = !this.app.teaching;
     this.at = r.from;
-    this.next();
+    if (this.auto) this.next();
+    else this.seek(r.from);
     this.draw();
+    if (!this.auto) this.ask();
     this.tick();
   }
   tick() {
@@ -112,8 +118,8 @@ export class Player {
     const s = engine.look(i);
     this.at = s.at;
     this.step = s;
-    this.picture = s.picture;
-    this.app.view.show(s.picture, secs);
+    this.peek = null;
+    this.app.picture(s, secs);
     this.app.code.step(s);
     this.words();
     if (this.time) {
@@ -135,8 +141,19 @@ export class Player {
     this.controls();
     this.tick();
   }
+  // class mode: first the question, then the answer
+  ask() {
+    if (this.at >= this.to) return;
+    const s = engine.look(this.at + 1);
+    engine.look(this.at);
+    this.peek = s;
+    this.app.code.step({ ...this.step, line: s.line || this.step.line });
+    this.words();
+    this.controls();
+  }
   jump(i) {
     this.stop();
+    if (this.app.teaching && i === this.at + 1 && !this.peek && i <= this.to) return this.ask();
     this.seek(Math.max(this.from, Math.min(this.to, i)));
     this.controls();
   }
@@ -196,7 +213,11 @@ export class Player {
     const s = this.step,
       T = this.tour?.t[this.tour.i];
     let t = '';
-    if (this.asked) t = `What do you think? Is \`${this.asked.ask}\` **true** or **false** now?`;
+    if (this.peek)
+      t = this.peek.truth != null
+        ? `Line ${this.peek.line}: is \`${this.peek.ask}\` **true** or **false**?`
+        : `What does line ${this.peek.line} do now?`;
+    else if (this.asked) t = `What do you think? Is \`${this.asked.ask}\` **true** or **false** now?`;
     else if (T) t = T.text;
     else if (this.busy) t = (this.reply || '') + (s.note || `Run \`${this.call}\`.`);
     else if (this.say) t = this.say;
@@ -330,7 +351,7 @@ export class Player {
           'See it again, step by step',
         ),
       );
-    if (tour) right.push(button('plain' + (saved.tours[this.lesson.id] ? '' : ' on'), 'Guide me', () => this.guide()));
+    if (tour && !this.app.flat) right.push(button('plain' + (saved.tours[this.lesson.id] ? '' : ' on'), 'Guide me', () => this.guide()));
     if (level != null) right.push(button('plain', 'Play the game', () => this.app.go(`play/${level}`)));
     const ops = this.lesson.ops.map(o => this.op(o)),
       more = button('plain', ['More', icon('down')], e => this.more(e.currentTarget, hidden)),
@@ -380,16 +401,20 @@ export class Player {
     show();
     const go = () => {
       this.app.closePop();
+      if (this.busy) this.finish();
       this.say = '';
       this.problem = null;
       this.before = engine.look(this.at).output;
       this.run(call(), o);
     };
-    box.append(button('', [el('b', '', o.label), small], go));
+    if (this.app.flat) {
+      const name = el('b', 'mono', o.func);
+      box.append(button('', [name, el('small', 'words', o.cost || o.label)], go));
+    } else box.append(button('', [el('b', '', o.label), small], go));
     if (o.hint) box.firstChild.title = o.hint;
     o.params.forEach((p, i) => {
       let e;
-      if (this.named && this.named[p.value] && !p.word) {
+      if (this.named && this.named[p.value] && !p.word && !this.app.flat) {
         e = el('select');
         for (const k in this.named) {
           const q = el('option', '', this.named[k]);
@@ -421,6 +446,25 @@ export class Player {
       box.append(el('label', '', [o.params.length > 1 ? p.name : null, e]));
     });
     return box;
+  }
+  // what a link needs to show exactly this moment again
+  moment() {
+    const o = { r: this.calls, s: this.at };
+    if (this.app.current) o.c = this.app.current;
+    return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  restore(o) {
+    o.r.slice(0, -1).forEach(c => {
+      engine.look(engine.run(c).to);
+      this.calls.push(c);
+    });
+    const last = o.r.at(-1);
+    if (!last) return;
+    this.run(last, this.lesson.ops.find(x => last.startsWith(x.func + '(')));
+    this.stop();
+    this.peek = null;
+    this.seek(Math.max(this.from, Math.min(this.to, o.s)));
+    this.draw();
   }
   key(k) {
     if (this.tour) {

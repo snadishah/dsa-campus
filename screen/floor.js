@@ -242,6 +242,27 @@ export class FloorView {
       0.98,
     );
   }
+  // where a thing is on the screen when the camera has arrived
+  spot(id) {
+    const t = this.things.get(id),
+      S = this.stage;
+    if (!t || !S) return null;
+    const was = S.at,
+      shown = S.shown;
+    S.at = { ...this.pose(S) };
+    S.shown = { ...S.inset };
+    S.aim();
+    const p = S.at,
+      c = S.dir(p.az, p.el).multiplyScalar(p.dist);
+    S.cam.position.set(c.x + p.x, c.y + p.y, c.z + p.z);
+    S.cam.lookAt(p.x, p.y, p.z);
+    S.cam.updateMatrixWorld();
+    const q = S.project(t.g.position.x, t.g.position.y + 0.5, t.g.position.z);
+    S.at = was;
+    S.shown = shown;
+    S.aim();
+    return q;
+  }
   enter(stage) {
     this.stage = stage;
     for (const l of [this.things, this.links, this.signs])

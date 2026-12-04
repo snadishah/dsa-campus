@@ -1,6 +1,7 @@
 // api.cpp - the only door between the screen and the engine. The screen calls
 // these functions and gets text (JSON) back. Everything behind them is C++.
 #include "campus/campus.h"
+#include "learn/exercise.h"
 #include "learn/practice.h"
 #include "learn/race.h"
 #include "picture/picture.h"
@@ -187,11 +188,15 @@ API const char* api_look(int step) {                    // everything about one 
         for (int i = s.touchFrom; i < s.touchTo; i++) if (vm->touches[i].addr >= k.addr && vm->touches[i].addr < k.addr + k.cells) { j.put("look", "now"); break; }
         j.close();
     }
-    j.end().name("picture");
-    Json p;                                             // written apart, then joined
-    lessonPicture(*vm, lesson).write(p);
+    j.end();
+    Json campus, plain;                                 // written apart, then joined
+    lessonPicture(*vm, lesson).write(campus);
+    lessonPicture(*vm, lesson, true).write(plain);
     answer = j.str();
-    answer += p.str();
+    answer += ",\"picture\":";
+    answer += campus.str();
+    answer += ",\"diagram\":";
+    answer += plain.str();
     answer += '}';
     return answer.c();
 }
@@ -199,7 +204,7 @@ API const char* api_lessons() {                         // names of all lessons,
     Json j;
     j.open().name("lessons").list();
     for (int i = 0; i < LESSON_COUNT; i++) { Lesson l = readLesson(LESSON_FILES[i].id, LESSON_FILES[i].source); j.open().put("id", l.id).put("name", l.name).put("about", l.about).put("used", l.used).close(); }
-    j.end().put("tours", fileText("tours")).name("levels").list();
+    j.end().put("tours", fileText("tours")).put("explain", fileText("explain")).name("levels").list();
     for (int i = 0; i < LEVELS; i++) j.open().put("name", LEVEL_INFO[i].name).put("structure", LEVEL_INFO[i].structure).put("goal", LEVEL_INFO[i].goal).put("learned", LEVEL_INFO[i].lesson_learned).put("counts", LEVEL_INFO[i].counts ? LEVEL_INFO[i].counts : "").put("place", LEVEL_INFO[i].place).close();
     j.end().name("order").list();                       // the order in which levels are best played, a topological sort
     for (int i : levelOrder()) j.add(i);
@@ -285,6 +290,29 @@ API const char* api_question(int topic) {
 API int api_answer(int option) { return practice().answer(option); }
 
 // ---------------------------------------------------------------- race and timing
+// ---------------------------------------------------------------- exercises
+API const char* api_exercises() {
+    Json j;
+    j.list();
+    for (int i = 0; i < EXERCISE_COUNT; i++) {
+        Exercise e = readExercise(EXERCISE_FILES[i].id, EXERCISE_FILES[i].source);
+        j.open().put("id", e.id).put("name", e.lesson.name).put("task", e.lesson.about).put("lesson", e.topic).put("level", e.level);
+        j.put("hint", e.hint).put("starter", e.starter).put("solution", e.solution).close();
+    }
+    return send(j.end());
+}
+API const char* api_check(const char* id, const char* code) {
+    Json j;
+    for (int i = 0; i < EXERCISE_COUNT; i++) if (Str(EXERCISE_FILES[i].id) == id) {
+        Verdict v = check(readExercise(id, EXERCISE_FILES[i].source), code);
+        j.open().flag("right", v.right).put("tests", v.tests);
+        if (v.problem.any()) j.name("problem").open().put("line", v.problem.line).put("text", v.problem.text).close();
+        j.name("calls").list();
+        for (const Str& c : v.calls) j.add(c);
+        j.end().put("before", v.before).put("should", v.should).put("is", v.is).put("why", v.why).put("step", v.step).put("line", v.line).close();
+    }
+    return send(j);
+}
 API const char* api_race(int n, int order, int seed) { Json j; raceJson(j, n, order, (unsigned)seed); return send(j); }
 API const char* api_tests() {
     Json j;

@@ -9,6 +9,7 @@ void testCampus();
 void testTours();
 void testPictures();
 void testPractice();
+void testExercises();
 int main() {
     setvbuf(stdout, nullptr, _IOLBF, 0);
     testStructures();
@@ -20,6 +21,7 @@ int main() {
     testTours();
     testPictures();
     testPractice();
+    testExercises();
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
 }

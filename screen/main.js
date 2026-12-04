@@ -8,8 +8,11 @@ import { FloorView } from './floor.js';
 import { CodePanel } from './code.js';
 import { Player } from './place.js';
 import { Game } from './play.js';
-import { builtPage, closePage, lessonsPage, levelsPage, racePage, speedPage, vivaPage } from './pages.js';
+import { builtPage, closePage, exercisesPage, lessonsPage, levelsPage, racePage, speedPage, vivaPage } from './pages.js';
 import { STARTERS } from './starters.js';
+import { Board } from './board.js';
+import { Explain, readTopics } from './explain.js';
+import { Task } from './task.js';
 
 const body = document.body,
   WAYS = [
@@ -28,6 +31,8 @@ class App {
     this.lessons = L.lessons;
     this.order = L.order;
     this.levels = L.levels;
+    this.topics = readTopics(L.explain);
+    this.exercises = engine.exercises();
     this.tours = {};
     let t = null;
     for (const line of L.tours.split('\n')) {
@@ -45,17 +50,21 @@ class App {
         this.levels[l].lesson = LESSON_OF[l];
       });
     this.campus = new CampusView(this, this.map);
+    this.explain = new Explain(this);
+    this.board = new Board();
     this.code = new CodePanel(this);
     this.player = new Player(this);
     this.game = new Game(this);
     this.way = { from: this.target('Gate 1'), to: this.target('SEECS'), how: 0 };
     this.search();
     const at = location.hash.slice(1).split('/')[0];
-    if (at !== 'play' && at !== 'lab' && !this.place(at)) this.stage.show(this.campus);
+    if (at !== 'play' && !this.place(at)) this.stage.show(this.campus);
     const go = $('#go');
     go.disabled = false;
-    go.textContent = 'Start';
-    go.onclick = () => this.go('campus');
+    go.textContent = 'Learn a topic';
+    go.onclick = () => this.go('topics');
+    $('#walk').hidden = false;
+    $('#walk').onclick = () => this.go('campus');
     this.stage.onNothing = () => {
       this.closePop();
       if (document.activeElement !== body) document.activeElement?.blur?.();
@@ -72,7 +81,7 @@ class App {
     addEventListener('resize', () => {
       this.closePop();
       this.layout();
-      if (this.playing == null && this.view instanceof FloorView) this.player.controls();
+      if (this.playing == null && this.code.lesson && !this.task) this.player.controls();
     });
     this.route();
   }
@@ -105,14 +114,15 @@ class App {
     this.go(id);
   }
   route() {
-    const [a, b] = location.hash.slice(1).split('/');
+    const [a, b, c] = location.hash.slice(1).split('/');
     this.closePop();
     this.player.stop();
     this.game.stop();
     closePage();
     this.tip();
     const pages = {
-      lessons: lessonsPage,
+      topics: lessonsPage,
+      exercises: exercisesPage,
       game: levelsPage,
       viva: vivaPage,
       race: racePage,
@@ -124,8 +134,14 @@ class App {
       pages[a](this);
       return;
     }
+    if (this.task) {
+      this.task.leave();
+      this.task = null;
+    }
     if (a === 'play' && this.levels[b]) return this.level(+b);
-    if (a === 'lab') return this.inside(this.place('seecs'), 'lab');
+    if (a === 'lab') return this.learn('lab');
+    if (a === 'learn' && this.lessons.some(l => l.id === b)) return this.learn(b, c);
+    if (a === 'exercise' && this.exercises.some(e => e.id === b)) return this.exercise(b);
     const p = this.place(a);
     if (p) return this.inside(p, p.lessons.includes(b) || b === 'lab' ? b : p.lessons[0]);
     this.home(!a);
@@ -133,6 +149,7 @@ class App {
 
   /* ---------- the campus ---------- */
   home(start = false) {
+    this.setFlat(false);
     body.classList.toggle('starting', start);
     this.under = start ? '' : 'campus';
     this.playing = null;
@@ -166,14 +183,15 @@ class App {
           button('main', 'Find the way', () => this.find(this.way.how)),
         ]),
         el('span', 'gap'),
-        button('plain', 'Lessons', () => this.go('lessons')),
+        button('plain', 'Topics', () => this.go('topics')),
+        button('plain', 'Exercises', () => this.go('exercises')),
         button('plain', 'Game', () => this.go('game')),
         button('plain', 'Viva', () => this.go('viva')),
-        button('plain', 'Write C++', () => this.go('lab')),
         button('plain', ['More', icon('down')], e =>
           this.pop(
             e.currentTarget,
             [
+              ['lab', 'Write your own C++', 'It is drawn while it runs'],
               ['race', 'Sorting race', 'Six methods at the same time'],
               ['speed', 'Speed test', 'Measured on your computer'],
               ['built', 'How it is built', 'Which structure does what'],
@@ -310,12 +328,15 @@ class App {
 
   /* ---------- inside a place ---------- */
   inside(p, lesson) {
-    this.under = lesson === 'lab' ? 'lab' : `${p.id}/${lesson}`;
+    const keep = this.flat && this.code.lesson?.id === lesson && this.playing == null && !this.task,
+      fly = keep ? this.spots() : null;
+    this.under = `${p.id}/${lesson}`;
     if (!saved.seen) saved.seen = 1;
+    this.setFlat(false);
     this.enterView(p, lesson);
     this.playing = null;
     const name = id => (id === 'lab' ? 'Write C++' : this.lessons.find(l => l.id === id).name);
-    this.crumbs(p.name, lesson === 'lab' ? 'Your own code' : p.lessons.length > 1 ? name(lesson) : p.learn);
+    this.crumbs(p.name, lesson === 'lab' ? 'Your own code' : p.lessons.length > 1 ? name(lesson) : p.learn, lesson);
     const tabs = p.lessons.map(id => [`${p.id}/${id}`, SHORT[id] || name(id), id === lesson]);
     if (p.id === 'ground') tabs.push(['race', 'Race'], ['speed', 'Speed test']);
     if (p.id === 'seecs') tabs.push(['lab', 'Write C++', lesson === 'lab']);
@@ -323,6 +344,13 @@ class App {
     t.textContent = '';
     t.hidden = tabs.length < 2;
     for (const [to, n, on] of tabs) t.append(button(on ? 'on' : '', n, () => this.go(to)));
+    if (keep) {
+      this.layout();
+      if (this.fresh) this.showFresh(this.player.step.picture);
+      this.player.draw();
+      this.fly(fly);
+      return;
+    }
     this.lesson(lesson, saved.mine?.[lesson] || '');
     if (lesson === 'lab') {
       if (!saved.mine?.lab) this.code.editing = true;
@@ -331,6 +359,139 @@ class App {
     }
     this.layout();
     this.player.draw();
+  }
+  // the plain view of a topic: explanation, diagram, code
+  learn(lesson, moment = '') {
+    const keep = !this.flat && this.code.lesson?.id === lesson && this.playing == null && !moment,
+      fly = keep ? this.spots() : null,
+      l = this.lessons.find(x => x.id === lesson);
+    this.under = `learn/${lesson}`;
+    this.playing = null;
+    $('#search').hidden = true;
+    this.setFlat(true);
+    this.plainTop(lesson, lesson === 'lab' ? 'Write your own C++' : l.name);
+    if (keep) {
+      this.explain.draw(this.code.lesson);
+      this.layout();
+      this.board.forget();
+      this.picture(this.player.step, 0);
+      this.player.draw();
+      this.fly(fly);
+      return;
+    }
+    let o = null;
+    try {
+      if (moment) o = JSON.parse(decodeURIComponent(escape(atob(moment.replace(/-/g, '+').replace(/_/g, '/')))));
+    } catch {
+      /* a broken link opens the topic from the start */
+    }
+    this.lesson(lesson, o ? o.c || '' : saved.mine?.[lesson] || '', !!o);
+    this.explain.draw(this.code.lesson);
+    if (lesson === 'lab') {
+      if (!saved.mine?.lab && !o) this.code.editing = true;
+      this.code.open = true;
+      this.code.draw();
+    }
+    this.layout();
+    this.player.draw();
+    if (o) this.player.restore(o);
+  }
+  // the line above the diagram: back, name, Diagram or 3D, and the two helpers for teachers
+  plainTop(lesson, name) {
+    this.crumbs(name, '', lesson);
+    const t = $('#tabs');
+    t.textContent = '';
+    t.hidden = false;
+    t.append(
+      button(
+        this.teaching ? 'on' : '',
+        this.teaching ? 'End class mode' : 'Class mode',
+        () => {
+          this.teaching = !this.teaching;
+          body.classList.toggle('class', this.teaching);
+          this.player.peek = null;
+          this.plainTop(lesson, name);
+          this.layout();
+          this.player.say = this.teaching
+            ? 'Class mode: the text is bigger, and before every step you are asked what happens next. Press the right arrow key for the question, and again for the answer.'
+            : '';
+          this.player.draw();
+        },
+        'Big text, and a question before every step',
+      ),
+      button(
+        '',
+        'Copy link',
+        e => {
+          const b = e.currentTarget,
+            url = `${location.href.split('#')[0]}#learn/${lesson}/${this.player.moment()}`;
+          navigator.clipboard.writeText(url).then(
+            () => (b.textContent = 'Copied'),
+            () => (b.textContent = 'Not allowed here'),
+          );
+          setTimeout(() => (b.textContent = 'Copy link'), 1800);
+        },
+        'A link to exactly this step, with the same numbers',
+      ),
+    );
+  }
+  exercise(id) {
+    this.under = `exercise/${id}`;
+    this.playing = null;
+    $('#search').hidden = true;
+    this.setFlat(true);
+    $('#tabs').hidden = true;
+    const e = this.exercises.find(x => x.id === id);
+    this.crumbs(e.name, '');
+    this.task = new Task(this, e);
+    this.layout();
+  }
+  setFlat(on) {
+    this.flat = on;
+    this.stage.rest = on;
+    body.classList.toggle('flat', on);
+    if (on) body.classList.remove('starting');
+    $('#board').hidden = !on;
+    if (!on) {
+      this.teaching = false;
+      body.classList.remove('class');
+    }
+  }
+  // draws a step, in the view that is open
+  picture(s, secs) {
+    if (this.flat) {
+      this.board.show(s.diagram, secs);
+      this.board.values(s);
+    } else this.view.show(s.picture, secs);
+  }
+  /* boxes turn into students and back: things with the same id fly from one view to the other */
+  spots() {
+    const all = new Map();
+    for (const i of this.flat ? this.player.step.diagram.items : this.player.step.picture.items) {
+      if (/^(tile|name|head|row|small|sq|pole|lane|counter|table|null)/.test(i.id) || !i.text) continue;
+      const w = this.flat ? this.board.where(i.id) : this.view.spot?.(i.id);
+      if (w) all.set(i.id, { ...w, text: i.text });
+    }
+    return all;
+  }
+  fly(from) {
+    if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const to = this.spots();
+    for (const [id, a] of from) {
+      const b = to.get(id);
+      if (!b) continue;
+      const e = el('div', 'fly', a.text);
+      body.append(e);
+      const at = q => `translate(${q.x}px, ${q.y}px) translate(-50%, -50%)`;
+      e.animate(
+        [
+          { transform: at(a), opacity: 1 },
+          { transform: at(b), opacity: 1, offset: 0.75 },
+          { transform: at(b), opacity: 0 },
+        ],
+        { duration: 900, easing: 'cubic-bezier(.3, 0, .2, 1)' },
+      ).onfinish = () => e.remove();
+    }
   }
   enterView(p, lesson) {
     body.classList.remove('starting');
@@ -343,14 +504,25 @@ class App {
       this.fresh = v;
     }
   }
-  crumbs(title, small) {
+  crumbs(title, small, lesson = this.code.lesson?.id) {
     const c = $('#crumbs');
     c.textContent = '';
     add(c, [
-      button('', [icon('prev'), 'Campus'], () => this.go('campus'), 'Back to the campus'),
+      this.flat
+        ? button('', [icon('prev'), this.under.startsWith('exercise') ? 'Exercises' : 'Topics'], () =>
+            this.go(this.under.startsWith('exercise') ? 'exercises' : 'topics'),
+          )
+        : button('', [icon('prev'), 'Campus'], () => this.go('campus'), 'Back to the campus'),
       el('h2', '', [title, small ? el('small', '', small) : null]),
     ]);
-    if (!this.playing && this.playing !== 0) c.append();
+    if (this.under.startsWith('exercise') || this.playing != null || lesson === undefined) return;
+    const p = this.placeOf(lesson);
+    c.append(
+      el('div', 'seg', [
+        button(this.flat ? 'on' : '', 'Diagram', () => this.go(`learn/${lesson}`), 'Boxes and arrows, as in a textbook'),
+        button(this.flat ? '' : 'on', '3D', () => this.go(`${p.id}/${lesson}`), `The same step at ${p.name}`),
+      ]),
+    );
   }
   // loads the C++ of a lesson into the engine; false when it does not compile
   lesson(id, source = '', quiet = false) {
@@ -369,9 +541,8 @@ class App {
     if (this.fresh) {
       this.fresh.forget();
       this.showFresh(l);
-    } else {
-      this.view.forget?.();
-    }
+    } else if (this.flat) this.board.forget();
+    else this.view.forget?.();
     this.code.last = null;
     this.code.load(l);
     this.code.op = null;
@@ -390,17 +561,17 @@ class App {
     }
     return true;
   }
-  showFresh() {
+  showFresh(picture = engine.look(-1 >>> 1).picture) {
     const v = this.fresh;
     this.fresh = null;
-    const s = engine.look(-1 >>> 1);
-    v.show(s.picture, 0.01);
+    v.show(picture, 0.01);
     this.stage.show(v);
   }
   level(n) {
     const L = this.levels[n],
       p = this.place(L.place);
     this.under = `${p.id}/${L.lesson}`;
+    this.setFlat(false);
     this.enterView(p, `level${n}`);
     this.playing = n;
     if (this.fresh) {
@@ -433,9 +604,15 @@ class App {
 
   /* ---------- small things ---------- */
   layout() {
-    const inPlace = this.view instanceof FloorView && !body.classList.contains('starting') && this.under !== 'campus',
-      right = inPlace ? this.code.width() : 0;
-    document.documentElement.style.setProperty('--right', right + 'px');
+    const inPlace =
+        (this.flat || this.view instanceof FloorView) && !body.classList.contains('starting') && this.under !== 'campus',
+      E = $('#explain');
+    E.hidden = !this.flat || !inPlace || this.teaching || (!this.explain.open && !this.task);
+    const right = inPlace ? this.code.width() : 0,
+      css = document.documentElement.style;
+    css.setProperty('--right', right + 'px');
+    css.setProperty('--left', this.explain.width() + 'px');
+    css.setProperty('--foot', (this.bar.offsetHeight || 64) + 30 + 'px');
     const b = this.bar.offsetHeight || 64,
       start = body.classList.contains('starting');
     this.stage.setInset(
@@ -504,7 +681,7 @@ class App {
       return;
     }
     if (k === ' ' && e.target.closest?.('button')) return;
-    if (this.view instanceof FloorView && [' ', 'ArrowLeft', 'ArrowRight'].includes(k)) {
+    if ((this.flat || this.view instanceof FloorView) && [' ', 'ArrowLeft', 'ArrowRight'].includes(k)) {
       e.preventDefault();
       if (this.playing != null) this.game.key(k);
       else this.player.key(k);

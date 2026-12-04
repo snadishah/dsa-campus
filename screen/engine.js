@@ -17,6 +17,8 @@ export const engine = {
   route: (a, b, how) => json('route', [N, N, N, N, N], [a.x, a.z, b.x, b.z, how]),
   lessons: () => json('lessons'),
   lesson: (id, source = '') => json('lesson', [S, S], [id, source]),
+  check: (id, source) => json('check', [S, S], [id, source]),
+  exercises: () => json('exercises'),
   tokens: s => json('tokens', [S], [s]),
   run: c => json('run', [S], [c]),
   back: i => call('back', [N], [i]),

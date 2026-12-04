@@ -20,7 +20,7 @@ int waiting[N];
 bool done[N];
 int order[N];
 
-//@ op Put the courses in order | | O(V + E) | waiting[v] counts what v still needs
+//@ op Put the courses in order | | O(V²) | waiting[v] counts what v still needs
 void topologicalSort() {
     for (int v = 0; v < n; v++) {
         waiting[v] = 0;

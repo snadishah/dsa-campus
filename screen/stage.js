@@ -202,6 +202,7 @@ export class Stage {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     if (!this.view) return;
+    if (this.rest) return; // the plain view covers it
     const s = this.slow;
     s.t += dt;
     if (++s.n >= 60) {

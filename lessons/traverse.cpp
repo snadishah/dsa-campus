@@ -29,7 +29,7 @@ void clear() {
     }
 }
 
-//@ op Breadth first (BFS) | start=0 | O(V + E) | Nearest nodes first, using a queue
+//@ op Breadth first (BFS) | start=0 | O(V²) | Nearest nodes first, using a queue
 void bfs(int start) {
     clear();
     int queue[N];
@@ -62,7 +62,7 @@ void visit(int u, int depth) {
     }
 }
 
-//@ op Depth first (DFS) | start=0 | O(V + E) | Go as far as you can, then step back
+//@ op Depth first (DFS) | start=0 | O(V²) | Go as far as you can, then step back
 void dfs(int start) {
     clear();
     visit(start, 0);

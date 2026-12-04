@@ -6,7 +6,7 @@
 
 CXXFLAGS = -std=c++17 -O1 -g -Wall -Wextra -MMD -MP
 ENGINE   = $(wildcard engine/*/*.cpp)
-DATA     = build/lessons_data.cpp build/sources_data.cpp build/map_data.cpp
+DATA     = build/lessons_data.cpp build/sources_data.cpp build/map_data.cpp build/exercises_data.cpp
 NATIVE   = $(patsubst %.cpp,build/n/%.o,$(ENGINE) $(DATA))
 TESTS    = $(patsubst %.cpp,build/n/%.o,$(wildcard tests/*.cpp)) build/n/engine/api.o
 WASM     = $(patsubst %.cpp,build/w/%.o,$(ENGINE) $(DATA) engine/api.cpp)
@@ -40,8 +40,10 @@ build/lessons_data.cpp: build/embed $(wildcard lessons/*.cpp)
 	./build/embed LESSON $(wildcard lessons/*.cpp) > $@
 build/sources_data.cpp: build/embed $(wildcard engine/ds/*.h)
 	./build/embed SOURCE $(wildcard engine/ds/*.h) > $@
-build/map_data.cpp: build/embed map/campus.txt map/places.txt lessons/tours.txt
-	./build/embed DATA map/campus.txt map/places.txt lessons/tours.txt > $@
+build/exercises_data.cpp: build/embed $(wildcard exercises/*.cpp)
+	./build/embed EXERCISE $(wildcard exercises/*.cpp) > $@
+build/map_data.cpp: build/embed map/campus.txt map/places.txt lessons/tours.txt lessons/explain.txt
+	./build/embed DATA map/campus.txt map/places.txt lessons/tours.txt lessons/explain.txt > $@
 
 build/tests: $(NATIVE) $(TESTS)
 	c++ $^ -o $@

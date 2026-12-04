@@ -12,6 +12,8 @@ extern const LessonFile LESSON_FILES[];
 extern const int LESSON_COUNT;
 extern const LessonFile SOURCE_FILES[];        // our own structures, to show them in "How it is built"
 extern const int SOURCE_COUNT;
+extern const LessonFile EXERCISE_FILES[];
+extern const int EXERCISE_COUNT;
 extern const LessonFile DATA_FILES[];          // the campus map, the list of places and the guided tours
 extern const int DATA_COUNT;
 
