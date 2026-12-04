@@ -557,7 +557,7 @@ class App {
     this.current = source;
     if (this.fresh) {
       this.fresh.forget();
-      this.showFresh(l);
+      this.showFresh(engine.look(l.at).picture);
     } else if (this.flat) this.board.forget();
     else this.view.forget?.();
     this.code.last = null;

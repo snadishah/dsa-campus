@@ -1446,6 +1446,7 @@ body.starting #bar {
   }
   #start p {
     margin: 18px 0;
+    max-width: none;
   }
   #search {
     display: none;
@@ -1684,6 +1685,9 @@ body.starting #bar {
 }
 
 /* ---------- the plain view: explanation, diagram, code ---------- */
+#start p {
+  max-width: min(100%, 23.5vw);
+}
 #start .big {
   display: block;
   width: 290px;

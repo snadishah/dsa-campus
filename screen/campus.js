@@ -5,31 +5,25 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Kit, MAT } from './kit.js';
 import { daylight } from './stage.js';
 import { button, el } from './dom.js';
+import {
+  areaOf,
+  buildings,
+  centre,
+  hills,
+  inside,
+  lake,
+  lamps,
+  landmarks,
+  parking,
+  pitches,
+  Traffic,
+  Walkers,
+  wall,
+} from './details.js';
 
 const U = 0.1,
-  HOME = { az: 0, el: 46 };
-const inside = (x, z, p) => {
-  let hit = false;
-  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2)
-    if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i])
-      hit = !hit;
-  return hit;
-};
-const centre = p => {
-  let x = 0,
-    z = 0;
-  for (let i = 0; i < p.length; i += 2) {
-    x += p[i];
-    z += p[i + 1];
-  }
-  return [(x * 2) / p.length, (z * 2) / p.length];
-};
-const areaOf = p => {
-  let a = 0;
-  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) a += p[j] * p[i + 1] - p[i] * p[j + 1];
-  return a / 2;
-};
-
+  HOME = { az: 0, el: 38 },
+  still = matchMedia('(prefers-reduced-motion: reduce)');
 export class CampusView {
   constructor(app, map) {
     this.app = app;
@@ -39,9 +33,17 @@ export class CampusView {
     this.signs = [];
     this.from = 1.12;
     this.ground();
-    this.buildings();
+    this.houses();
     this.trees();
+    lamps(this);
+    pitches(this);
+    parking(this);
+    wall(this);
+    hills(this);
+    this.waves = lake(this);
     this.lines();
+    this.traffic = new Traffic(this);
+    this.walkers = new Walkers(this);
     daylight(this.scene, app.stage.renderer, 125, [8, 0, -16], 4096);
     for (const p of map.places) this.sign(p);
   }
@@ -128,7 +130,7 @@ export class CampusView {
     g.setLineDash([]);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
+    t.anisotropy = 16;
     this.paper = { g, X, Z, k };
     const shape = new THREE.Shape();
     for (let i = 0; i < b.length; i += 2)
@@ -153,162 +155,56 @@ export class CampusView {
     this.scene.add(table);
   }
 
-  /* ---------- buildings: sandstone walls with rows of windows ---------- */
-  walls() {
-    const c = document.createElement('canvas');
-    c.width = 96;
-    c.height = 96;
-    const g = c.getContext('2d');
-    g.fillStyle = '#ddbd94';
-    g.fillRect(0, 0, 96, 96);
-    g.fillStyle = '#ecd9bb';
-    g.fillRect(0, 0, 96, 13);
-    g.fillStyle = '#cfa97c';
-    g.fillRect(0, 13, 96, 3);
-    g.fillStyle = '#f0e3cd';
-    g.fillRect(24, 28, 48, 50);
-    g.fillStyle = '#54708a';
-    g.fillRect(29, 32, 38, 42);
-    g.fillStyle = '#7fa0ba';
-    g.fillRect(29, 32, 38, 13);
-    g.fillStyle = '#f0e3cd';
-    g.fillRect(46, 32, 4, 42);
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-    return t;
-  }
-  buildings() {
-    const side = [],
-      roofs = { plain: [], learn: [] },
-      taken = new Set();
+  /* ---------- which building belongs to which place ---------- */
+  houses() {
     for (const p of this.map.places) {
       if (['ground', 'trail', 'shuttle', 'parking'].includes(p.id)) continue;
-      let best = -1,
+      let best = null,
         d = 75;
-      this.map.buildings.forEach((b, i) => {
+      for (const b of this.map.buildings) {
         const [x, z] = centre(b.xz),
           e = Math.hypot(x - p.x, z - p.z);
         if (e < d) {
           d = e;
-          best = i;
-        }
-      });
-      if (best >= 0) {
-        taken.add(best);
-        this.map.buildings[best].place = p;
-      }
-    }
-    this.map.buildings.forEach((b, i) => {
-      const xz = b.xz,
-        big = Math.abs(areaOf(xz)),
-        n = xz.length / 2,
-        floors = b.size > 6 ? 4 : b.size || (big > 900 ? 3 : big > 250 ? 2 : 1),
-        h = floors * 0.62 + 0.12,
-        flip = areaOf(xz) > 0;
-      b.h = h;
-      const pos = [],
-        nor = [],
-        uv = [];
-      for (let k = 0; k < n; k++) {
-        const a = flip ? k : (k + 1) % n,
-          q = flip ? (k + 1) % n : k,
-          ax = xz[a * 2] * U,
-          az = xz[a * 2 + 1] * U,
-          bx = xz[q * 2] * U,
-          bz = xz[q * 2 + 1] * U,
-          L = Math.hypot(bx - ax, bz - az),
-          nx = (bz - az) / L,
-          nz = -(bx - ax) / L,
-          w = Math.max(1, Math.round(L / 0.62));
-        if (L < 0.05) continue;
-        for (const [x, y, z, u, v] of [
-          [ax, 0, az, 0, 0],
-          [ax, h, az, 0, floors],
-          [bx, h, bz, w, floors],
-          [ax, 0, az, 0, 0],
-          [bx, h, bz, w, floors],
-          [bx, 0, bz, w, 0],
-        ]) {
-          pos.push(x, y, z);
-          nor.push(nx, 0, nz);
-          uv.push(u, v);
+          best = b;
         }
       }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      side.push(g);
-      const s = new THREE.Shape();
-      for (let k = 0; k < n; k++)
-        k ? s.lineTo(xz[k * 2] * U, -xz[k * 2 + 1] * U) : s.moveTo(xz[k * 2] * U, -xz[k * 2 + 1] * U);
-      const r = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false });
-      r.rotateX(-Math.PI / 2);
-      r.translate(0, h, 0);
-      (taken.has(i) ? roofs.learn : roofs.plain).push(r);
-      if (b.place) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ visible: false })),
-          [x, z] = centre(xz);
-        m.scale.set(Math.max(4, Math.sqrt(big) * U * 1.2), h * 2 + 1, Math.max(4, Math.sqrt(big) * U * 1.2));
-        m.position.set(x * U, h / 2, z * U);
-        m.userData = { click: () => this.app.enter(b.place.id), place: b.place };
-        this.scene.add(m);
-        this.picks.push(m);
-        b.place.x = x;
-        b.place.z = z;
-        b.place.h = h;
+      if (best) best.place = p;
+    }
+    buildings(this);
+    for (const b of this.map.buildings) {
+      if (!b.place) continue;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ visible: false })),
+        [x, z] = centre(b.xz),
+        w = Math.max(4, Math.sqrt(Math.abs(areaOf(b.xz))) * U * 1.2);
+      m.scale.set(w, b.h * 2 + 1, w);
+      m.position.set(x * U, b.h / 2, z * U);
+      m.userData = { click: () => this.app.enter(b.place.id), place: b.place };
+      this.scene.add(m);
+      this.picks.push(m);
+      Object.assign(b.place, { x, z, h: b.h });
+    }
+    landmarks(this);
+  }
+  // metres to the nearest road
+  roadNear(x, z, size = 5) {
+    return this.roadAt(x, z, size)?.far ?? 999;
+  }
+  roadAt(x, z, size = 4) {
+    let best = null;
+    for (const r of this.map.roads) {
+      if (r.size < size) continue;
+      for (let i = 2; i < r.xz.length; i += 2) {
+        const [ax, az, bx, bz] = [r.xz[i - 2], r.xz[i - 1], r.xz[i], r.xz[i + 1]],
+          dx = bx - ax,
+          dz = bz - az,
+          L = dx * dx + dz * dz || 1,
+          t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)),
+          far = Math.hypot(ax + dx * t - x, az + dz * t - z);
+        if (!best || far < best.far) best = { far, x: ax + dx * t, z: az + dz * t, dx, dz };
       }
-    });
-    const add = (g, m) => {
-      const q = new THREE.Mesh(mergeGeometries(g), m);
-      q.castShadow = q.receiveShadow = true;
-      this.scene.add(q);
-    };
-    const wall = new THREE.MeshStandardMaterial({
-      map: this.walls(),
-      roughness: 0.9,
-      envMapIntensity: 0.5,
-      side: THREE.DoubleSide,
-    });
-    add(side, wall);
-    add(roofs.plain, new THREE.MeshStandardMaterial({ color: '#e7d3b4', roughness: 0.95, envMapIntensity: 0.5 }));
-    add(roofs.learn, new THREE.MeshStandardMaterial({ color: '#2a6fba', roughness: 0.75, envMapIntensity: 0.6 }));
-    // the buildings that everybody knows
-    const k = new Kit(),
-      of = name => this.map.buildings.find(b => b.name === name),
-      mid = b => centre(b.xz).map(v => v * U);
-    const office = of('NUST Main Office');
-    if (office) {
-      const [x, z] = mid(office),
-        h = office.h;
-      k.cyl(MAT.cream, 1.55, 1.55, 0.55, x, h, z, 32)
-        .cyl(MAT.sand2, 1.65, 1.65, 0.1, x, h + 0.55, z, 32)
-        .dome(MAT.dome, 1.5, 1.35, x, h + 0.65, z, { tip: 0.4 });
     }
-    const mosque = of('Masjid-e-Rehmat');
-    if (mosque) {
-      const [x, z] = mid(mosque),
-        h = mosque.h;
-      k.cyl(MAT.white, 1.5, 1.5, 0.4, x, h, z, 32).dome(MAT.white, 1.5, 1.4, x, h + 0.4, z, { bulge: 0.14, tip: 0.5 });
-      for (const [a, b] of [
-        [-3.4, -1.4],
-        [3.4, -1.4],
-        [-3.4, 1.4],
-        [3.4, 1.4],
-      ])
-        k.cyl(MAT.white, 0.2, 0.15, 4.6, x + a, 0, z + b, 12)
-          .cyl(MAT.white, 0.28, 0.28, 0.12, x + a, 3.5, z + b, 12)
-          .dome(MAT.white, 0.2, 0.36, x + a, 4.6, z + b, { bulge: 0.14, tip: 0.2 });
-    }
-    const hall = of('NUST Auditorium');
-    if (hall) {
-      const [x, z] = mid(hall);
-      k.cyl(MAT.cream, 1.5, 1.2, 0.5, x, hall.h, z, 32);
-    }
-    const bus = k.build();
-    this.scene.add(bus);
+    return best;
   }
 
   /* ---------- trees, where the map has no road, house or sports ground ---------- */
@@ -390,23 +286,45 @@ export class CampusView {
       g2.deleteAttribute('uv');
       return g2;
     };
-    const m = new THREE.InstancedMesh(
-        mergeGeometries([tint(trunk, '#7a5c40'), tint(crown, '#ffffff')]),
-        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.4 }),
-        spots.length,
-      ),
-      o = new THREE.Object3D(),
-      col = new THREE.Color();
-    m.castShadow = true;
-    spots.forEach(([x, z, s], i) => {
-      o.position.set(x * U, 0, z * U);
-      o.rotation.y = i;
-      o.scale.setScalar(s * 1.15);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-      m.setColorAt(i, col.set(['#7aa65a', '#6b9950', '#88b266', '#5f8d4b'][i % 4]));
-    });
-    this.scene.add(m);
+    // a round tree with a second, smaller crown, and a slim one like the cypresses at the main road
+    const second = new THREE.IcosahedronGeometry(0.34, 1);
+    second.translate(0.28, 0.78, 0.12);
+    const slim = [0.42, 0.34, 0.22].map((r, i) =>
+      new THREE.ConeGeometry(r * 0.62, 0.72, 7).translate(0, 0.62 + i * 0.4, 0).toNonIndexed(),
+    );
+    const o = new THREE.Object3D(),
+      col = new THREE.Color(),
+      wood = () => tint(trunk.clone(), '#7a5c40'),
+      kinds = [
+        [
+          mergeGeometries([wood(), tint(crown, '#ffffff'), tint(second, '#e4ecd8')]),
+          (_, i) => i % 5 !== 0,
+          ['#7aa65a', '#6b9950', '#88b266', '#5f8d4b', '#94b469'],
+        ],
+        [
+          mergeGeometries([wood(), ...slim.map(g => tint(g, '#ffffff'))]),
+          (_, i) => i % 5 === 0,
+          ['#4f7f4c', '#5b8a55', '#467345'],
+        ],
+      ];
+    for (const [geo, mine, greens] of kinds) {
+      const list = spots.filter(mine),
+        m = new THREE.InstancedMesh(
+          geo,
+          new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.4 }),
+          list.length,
+        );
+      m.castShadow = true;
+      list.forEach(([x, z, s], i) => {
+        o.position.set(x * U, 0, z * U);
+        o.rotation.y = i;
+        o.scale.setScalar(s * 1.12);
+        o.updateMatrix();
+        m.setMatrixAt(i, o.matrix);
+        m.setColorAt(i, col.set(greens[i % greens.length]));
+      });
+      this.scene.add(m);
+    }
   }
 
   /* ---------- the way that the engine finds ---------- */
@@ -551,6 +469,7 @@ export class CampusView {
   }
   enter(stage) {
     this.stage = stage;
+    stage.renderer.shadowMap.autoUpdate = false; // only the bus throws a shadow that moves
     for (const s of this.signs) {
       stage.tags.append(s.e);
       s.w = 0;
@@ -562,12 +481,15 @@ export class CampusView {
       start = document.body.classList.contains('starting');
     return stage.fit(
       start
-        ? [V(-88, -55), V(88, -70), V(-70, 60), V(75, 45)]
+        ? [V(-88, -55), V(88, -70), V(-60, 60), V(70, 45), V(0, -125, 18)]
         : [V(-75, -62, 3), V(79, -62, 3), V(-66, 38), V(79, 24), V(82, -20, 2), V(-76, 10, 2)],
       HOME.az,
-      HOME.el,
+      start ? 31 : HOME.el,
       start ? 1.02 : 0.97,
     );
+  }
+  leave() {
+    this.stage.renderer.shadowMap.autoUpdate = true;
   }
   hover(h) {
     this.hot = h?.userData.place || null;
@@ -575,6 +497,16 @@ export class CampusView {
   update(dt, S) {
     this.turning = document.body.classList.contains('starting');
     this.drive(dt);
+    if (this.bus.visible) S.renderer.shadowMap.needsUpdate = true;
+    if (!still.matches) {
+      this.traffic.update(dt);
+      this.walkers.update(dt);
+      this.waves(dt);
+    } else if (!this.placed) {
+      this.placed = true;
+      this.traffic.update(0);
+      this.walkers.update(0);
+    }
     const taken = this.app.furniture(),
       hits = r =>
         taken.some(t => r.x < t.x + t.w + 3 && t.x < r.x + r.w + 3 && r.y < t.y + t.h + 3 && t.y < r.y + r.h + 3);
