@@ -2,6 +2,8 @@
 
 An app for learning data structures and algorithms. Every topic has a short explanation, a diagram and C++ code that really runs, line by line, forwards and backwards. One click turns the diagram into 3D, at a place on the real NUST H-12 campus.
 
+**Open it: https://snadishah.github.io/dsa-campus/** (Chrome, Edge, Firefox or Safari on a laptop)
+
 Semester project for CS-250, Data Structures and Algorithms.
 
 ![The front page. Our own C++ sorts the letters of the title.](docs/start.jpg)
@@ -41,7 +43,7 @@ Semester project for CS-250, Data Structures and Algorithms.
 ## For teachers
 
 - **Class mode** (above every diagram) makes the text big for the projector. Before each step the app asks what happens next. The right arrow key shows the question, and then the answer.
-- **Copy link** gives an address that opens the same topic with the same numbers at the same step. It works for other people as soon as the app is online.
+- **Copy link** gives an address that opens the same topic with the same numbers at the same step. Send the link from the online app, so that it also opens for other people.
 - **A new exercise** is one normal C++ file with the right solution in it. Put it into `exercises/` and run `make`. The app makes the empty version, the tests and the messages by itself:
 
 ```cpp
@@ -74,7 +76,7 @@ make serve
 make test
 ```
 
-`make serve` opens the app on http://localhost:8080. `make test` only needs the C++ compiler.
+`make serve` opens the app on http://localhost:8080. `make test` only needs the C++ compiler. After a commit, `make publish` puts the new version online.
 
 ## How it is built
 

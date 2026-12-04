@@ -156,6 +156,7 @@ class App {
   /* ---------- the campus ---------- */
   home(start = false) {
     this.setFlat(false);
+    body.classList.add('outside'); // the map is on the screen
     body.classList.toggle('starting', start);
     if (start) this.start.begin();
     else this.start.end();
@@ -458,6 +459,7 @@ class App {
     this.player.draw();
   }
   setFlat(on) {
+    body.classList.remove('outside');
     this.flat = on;
     this.stage.rest = on;
     body.classList.toggle('flat', on);

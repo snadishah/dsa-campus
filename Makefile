@@ -14,7 +14,7 @@ EMFLAGS  = -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti -MMD -MP
 EMLINK   = -O2 -sMODULARIZE -sEXPORT_ES6 -sEXPORT_NAME=Engine -sSINGLE_FILE -sSTACK_SIZE=8MB -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=48MB \
            -sENVIRONMENT=web -sFILESYSTEM=0 -sEXPORTED_RUNTIME_METHODS=ccall --no-entry
 
-.PHONY: all serve test clean
+.PHONY: all serve test clean publish
 all: dist/app.js
 dist/engine.js: $(WASM)
 	@mkdir -p dist
@@ -58,3 +58,7 @@ clean:
 	rm -rf build dist
 
 -include $(NATIVE:.o=.d) $(TESTS:.o=.d) $(WASM:.o=.d) build/n/tools/cli.d
+
+# puts the committed dist/ online (GitHub Pages)
+publish:
+	git subtree push --prefix dist origin gh-pages
