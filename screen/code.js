@@ -147,6 +147,10 @@ export class CodePanel {
   width() {
     return this.box.hidden ? 0 : this.box.offsetWidth + 14;
   }
+  // the engine counts the hidden lines too, the panel does not
+  shown(n) {
+    return this.lesson ? n - this.lesson.source.split('\n').slice(0, n).filter(secret).length : n;
+  }
   // a lesson was loaded
   load(lesson, editing = false) {
     this.lesson = lesson;

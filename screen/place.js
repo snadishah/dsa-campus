@@ -223,7 +223,9 @@ export class Player {
       t =
         this.peek.truth != null
           ? `Line ${this.peek.line}: is \`${this.peek.ask}\` **true** or **false**?`
-          : `What does line ${this.peek.line} do now?`;
+          : this.peek.line
+            ? `What does line ${this.peek.line} do now?`
+            : 'The function is at its end. What happens now?';
     else if (this.asked) t = `What do you think? Is \`${this.asked.ask}\` **true** or **false** now?`;
     else if (T) t = T.text;
     else if (this.busy) t = (this.reply || '') + (s.note || `Run \`${this.call}\`.`);
@@ -248,6 +250,7 @@ export class Player {
     if (lost)
       t += ` **${lost}** ${lost > 1 ? 'things' : 'thing'} made with \`new\` ${lost > 1 ? 'were' : 'was'} never deleted. That is a **memory leak**.`;
     if (this.app.task) t = this.app.task.lines(t);
+    else if (!T) t = t.replace(/\b(line )(\d+)/gi, (_, w, n) => w + this.app.code.shown(+n));
     rich(t, this.text);
     this.line.classList.toggle('bad', !!(wrong || this.bad || (this.problem && !this.busy && !T)));
     this.numbers();
