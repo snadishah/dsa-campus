@@ -11,8 +11,8 @@ NATIVE   = $(patsubst %.cpp,build/n/%.o,$(ENGINE) $(DATA))
 TESTS    = $(patsubst %.cpp,build/n/%.o,$(wildcard tests/*.cpp)) build/n/engine/api.o
 WASM     = $(patsubst %.cpp,build/w/%.o,$(ENGINE) $(DATA) engine/api.cpp)
 EMFLAGS  = -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti -MMD -MP
-EMLINK   = -O2 -sMODULARIZE -sEXPORT_NAME=Engine -sSINGLE_FILE -sSTACK_SIZE=8MB -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=48MB \
-           -sENVIRONMENT=web,node -sFILESYSTEM=0 -sEXPORTED_RUNTIME_METHODS=ccall --no-entry
+EMLINK   = -O2 -sMODULARIZE -sEXPORT_ES6 -sEXPORT_NAME=Engine -sSINGLE_FILE -sSTACK_SIZE=8MB -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=48MB \
+           -sENVIRONMENT=web -sFILESYSTEM=0 -sEXPORTED_RUNTIME_METHODS=ccall --no-entry
 
 .PHONY: all serve test clean
 all: dist/app.js

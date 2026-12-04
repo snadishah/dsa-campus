@@ -41,7 +41,7 @@ def rings(e):
     return [[xz(p['lat'], p['lon']) for p in m['geometry']] for m in e['members'] if m.get('role') == 'outer' and m.get('geometry')]
 
 ROADS = {'secondary': 9, 'tertiary': 9, 'unclassified': 8, 'residential': 7, 'living_street': 6, 'service': 5, 'footway': 2, 'path': 2, 'steps': 2, 'track': 3}
-AREAS = {'park': 'lawn', 'grass': 'lawn', 'grassland': 'lawn', 'meadow': 'lawn', 'pitch': 'pitch', 'playground': 'pitch', 'water': 'water', 'wetland': 'water', 'wood': 'trees', 'forest': 'trees', 'orchard': 'trees', 'scrub': 'trees'}
+AREAS = {'park': 'lawn', 'grass': 'lawn', 'grassland': 'lawn', 'meadow': 'lawn', 'pitch': 'pitch', 'playground': 'pitch', 'water': 'water', 'wood': 'trees', 'forest': 'trees', 'orchard': 'trees', 'scrub': 'trees'}
 out, count = [], {}
 def add(kind, line): out.append(kind + '|' + line); count[kind] = count.get(kind, 0) + 1
 

@@ -1,0 +1,97 @@
+// DSA Campus, the screen. One picture, one bar at the bottom, one panel at a time.
+import './style.css';
+import { $, add, button, el, icon, rich, saved } from './dom.js';
+import { engine, ready } from './engine.js';
+import { Stage } from './stage.js';
+import { CampusView } from './campus.js';
+import { FloorView } from './floor.js';
+import { CodePanel } from './code.js';
+import { Player } from './place.js';
+import { Game } from './play.js';
+import { builtPage, closePage, lessonsPage, levelsPage, racePage, speedPage, vivaPage } from './pages.js';
+import { STARTERS } from './starters.js';
+
+const body = document.body, WAYS = [['Dijkstra', 'looks in all directions, nearest first'], ['A*', 'the same, but it prefers crossings that lie towards the goal'], ['BFS', 'finds the way with the fewest crossings, which is not always the shortest']];
+
+class App {
+  constructor() {
+    this.bar = $('#bar'); this.starters = STARTERS; this.stage = new Stage($('#stage')); this.map = engine.campus(); const L = engine.lessons(); this.lessons = L.lessons; this.order = L.order; this.levels = L.levels; this.tours = {}; let t = null;
+    for (const line of L.tours.split('\n')) { const s = line.trim(); if (!s || s[0] === '#') continue; if (s[0] === '@') t = this.tours[s.slice(1)] = []; else if (s[0] === '>') { const k = s.indexOf(' | '); t.push({ call: s.slice(1, k).trim(), text: s.slice(k + 3) }); } else t.push({ text: s }); }
+    for (const p of this.map.places) p.levels.forEach(l => { this.levels[l].place = p.id; this.levels[l].lesson = LESSON_OF[l]; });
+    this.campus = new CampusView(this, this.map); this.code = new CodePanel(this); this.player = new Player(this); this.game = new Game(this); this.way = { from: this.target('Gate 1'), to: this.target('SEECS'), how: 0 };
+    this.search(); this.stage.show(this.campus); const go = $('#go'); go.disabled = false; go.textContent = 'Start'; go.onclick = () => this.go('campus'); this.stage.onNothing = () => { this.closePop(); if (document.activeElement !== body) document.activeElement?.blur?.(); };
+    addEventListener('hashchange', () => this.route()); addEventListener('keydown', e => this.key(e)); addEventListener('pointerdown', e => { if (!$('#pop').hidden && !$('#pop').contains(e.target) && !this.popFrom?.contains(e.target)) this.closePop(); }, true); addEventListener('resize', () => { this.closePop(); this.layout(); if (this.playing == null && this.view instanceof FloorView) this.player.controls(); }); this.route();
+  }
+  place(id) { return this.map.places.find(p => p.id === id); }
+  placeOf(lesson) { return this.map.places.find(p => p.lessons.includes(lesson)) || this.place('seecs'); }
+  levelOf(lesson) { const i = LESSON_OF.indexOf(lesson); return i < 0 ? null : i; }
+  target(name) { return this.map.targets.find(t => t.name === name) || this.map.targets[0]; }
+  get view() { return this.stage.view; }
+
+  /* ---------- where we are: the address after # ---------- */
+  go(to) { if (location.hash === '#' + to) this.route(); else location.hash = to; }
+  back() { this.go(this.under || 'campus'); }
+  enter(id) { this.go(id); }
+  route() {
+    const [a, b] = location.hash.slice(1).split('/'); this.closePop(); this.player.stop(); this.game.stop(); closePage(); this.tip(); const pages = { lessons: lessonsPage, game: levelsPage, viva: vivaPage, race: racePage, speed: speedPage, built: builtPage }; if (a && pages[a]) { if (!this.under) this.home(); pages[a](this); return; }
+    if (a === 'play' && this.levels[b]) return this.level(+b); if (a === 'lab') return this.inside(this.place('seecs'), 'lab'); const p = this.place(a); if (p) return this.inside(p, p.lessons.includes(b) || b === 'lab' ? b : p.lessons[0]); this.home(!a);
+  }
+
+  /* ---------- the campus ---------- */
+  home(start = false) {
+    body.classList.toggle('starting', start); this.under = start ? '' : 'campus'; this.playing = null; this.code.lesson = null; this.code.draw(); $('#crumbs').textContent = ''; $('#tabs').hidden = true; $('#search').hidden = false; this.campusBar(); this.layout(); if (this.view !== this.campus) this.stage.show(this.campus); else this.stage.look(this.campus.pose(this.stage), 1.1);
+    if (!start && !saved.seen) this.tip([rich('Click a blue sign to walk in.')], 'hello');
+  }
+  campusBar() {
+    const b = this.bar; b.className = ''; b.textContent = ''; const pick = which => { const e = button('pick', [el('span', '', this.way[which].name), icon('down')], () => this.choose(e, which)); e.setAttribute('aria-label', `${which}: ${this.way[which].name}`); return e; };
+    b.append(el('div', 'row', [el('div', 'sentence', [el('span', 'w', 'From'), pick('from'), el('span', 'w', 'to'), pick('to'), button('main', 'Find the way', () => this.find(this.way.how))]), el('span', 'gap'), button('plain', 'Lessons', () => this.go('lessons')), button('plain', 'Game', () => this.go('game')), button('plain', 'Viva', () => this.go('viva')), button('plain', 'Write C++', () => this.go('lab')), button('plain', ['More', icon('down')], e => this.pop(e.currentTarget, [['race', 'Sorting race', 'Six methods at the same time'], ['speed', 'Speed test', 'Measured on your computer'], ['built', 'How it is built', 'Which structure does what']].map(([to, n, s]) => button('opt', [n, el('small', '', s)], () => this.go(to)))))]));
+  }
+  choose(from, which) {
+    const input = el('input'), list = el('div', 'cols'), fill = () => { list.textContent = ''; const q = input.value.trim(), all = q ? engine.search(q).slice(0, 12).map(i => this.map.targets[i]) : [this.target('Gate 1'), ...this.map.targets.filter(t => t.place)]; for (const t of all) list.append(button('opt', [t.name, t.sub ? el('small', '', t.sub) : null], () => { this.way[which] = t; this.closePop(); this.campusBar(); this.campus.clear(); this.tip(); })); if (!all.length) list.append(el('p', 'none', 'Nothing has this name.')); }; input.placeholder = 'Any building at NUST'; input.className = 'find'; input.setAttribute('aria-label', 'Search a building'); input.oninput = fill; input.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') list.querySelector('button')?.click(); if (e.key === 'Escape') this.closePop(); }; fill(); this.pop(from, [input, list]); input.focus();
+  }
+  find(how) {
+    const w = this.way; w.how = how; if (w.from === w.to) { this.tip([rich('You are already there. Choose two different places.')]); return; } const r = engine.route(w.from, w.to, how), looked = new Set(r.seen.filter((_, i) => i % 2)).size, all = this.map.corners.length / 2; this.tip([rich(`**${WAYS[how][0]}** is looking at crossings ...`)]);
+    const others = WAYS.map((_, k) => { const q = engine.route(w.from, w.to, k); return { m: q.metres, n: new Set(q.seen.filter((_, i) => i % 2)).size }; }); this.campus.travel(r, () => { const len = m => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`), best = Math.min(...others.map(o => o.m)), more = r.metres - best; this.tip([el('span', '', [rich(`**${len(r.metres)}** to ${w.to.name}. **${WAYS[how][0]}** looked at **${looked}** of ${all} crossings. `), el('span', 'dim', `It ${WAYS[how][1]}${more > 5 ? `: ${Math.round(more)} m longer here` : ''}.`)]), el('span', 'ways', WAYS.map((_, k) => button(k === how ? 'on' : '', WAYS[k][0], () => this.find(k)))), w.to.place ? button('', 'Walk in', () => this.enter(w.to.place)) : null]); });
+  }
+  search() {
+    const box = $('#search'), input = el('input'), list = el('ul'); input.type = 'text'; input.placeholder = 'Search the campus'; input.setAttribute('aria-label', 'Search the campus'); list.hidden = true; box.append(el('label', '', [icon('find'), input]), list); const close = () => { list.hidden = true; input.value = ''; };
+    input.oninput = () => { const q = input.value.trim(), hits = q ? engine.search(q).slice(0, 7) : []; list.textContent = ''; list.hidden = !q; for (const i of hits) { const t = this.map.targets[i]; list.append(el('li', '', button('opt', [t.name, el('small', '', t.sub || 'Show me the way')], () => { close(); if (t.place) this.enter(t.place); else { this.way.to = t; if (this.way.from === t) this.way.from = this.target('Gate 1'); this.campusBar(); this.find(this.way.how); } }))); } if (q && !hits.length) list.append(el('li', 'none', 'Nothing has this name.')); };
+    input.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') list.querySelector('button')?.click(); if (e.key === 'Escape') { close(); input.blur(); } }; input.onblur = () => setTimeout(() => { if (!box.contains(document.activeElement)) close(); }, 150);
+  }
+
+  /* ---------- inside a place ---------- */
+  inside(p, lesson) {
+    this.under = lesson === 'lab' ? 'lab' : `${p.id}/${lesson}`; if (!saved.seen) saved.seen = 1; this.enterView(p, lesson); this.playing = null; const name = id => (id === 'lab' ? 'Write C++' : this.lessons.find(l => l.id === id).name); this.crumbs(p.name, lesson === 'lab' ? 'Your own code' : p.lessons.length > 1 ? name(lesson) : p.learn);
+    const tabs = p.lessons.map(id => [`${p.id}/${id}`, SHORT[id] || name(id), id === lesson]); if (p.id === 'ground') tabs.push(['race', 'Race'], ['speed', 'Speed test']); if (p.id === 'seecs') tabs.push(['lab', 'Write C++', lesson === 'lab']); const t = $('#tabs'); t.textContent = ''; t.hidden = tabs.length < 2; for (const [to, n, on] of tabs) t.append(button(on ? 'on' : '', n, () => this.go(to))); this.lesson(lesson, saved.mine?.[lesson] || ''); if (lesson === 'lab') { if (!saved.mine?.lab) this.code.editing = true; this.code.open = true; this.code.draw(); } this.layout(); this.player.draw();
+  }
+  enterView(p, lesson) { body.classList.remove('starting'); $('#search').hidden = true; this.campus.clear(); if (!(this.view instanceof FloorView) || this.view.place !== p.id || this.view.lesson !== lesson) { const v = new FloorView(this, p.id); v.lesson = lesson; v.angle = lesson; this.next = v; this.stage.view = this.stage.view || v; this.fresh = v; } }
+  crumbs(title, small) { const c = $('#crumbs'); c.textContent = ''; add(c, [button('', [icon('prev'), 'Campus'], () => this.go('campus'), 'Back to the campus'), el('h2', '', [title, small ? el('small', '', small) : null])]); if (!this.playing && this.playing !== 0) c.append(); }
+  // loads the C++ of a lesson into the engine; false when it does not compile
+  lesson(id, source = '', quiet = false) {
+    let l = engine.lesson(id, source); if (l.problem && source) { const ok = saved.mine?.[id] === source && !this.code.draft; this.code.lesson = { ...(this.code.lesson || l), problem: l.problem }; if (!ok) { engine.lesson(id, this.current || ''); return false; } l = engine.lesson(id, ''); source = ''; }
+    this.current = source; if (this.fresh) { this.fresh.forget(); this.showFresh(l); } else { this.view.forget?.(); } this.code.last = null; this.code.load(l); this.code.op = null; this.player.call = ''; this.player.say = ''; this.player.bad = false; this.player.problem = null; this.player.load(l); if (!quiet) { this.player.draw(); this.layout(); } if (id === 'lab' && source) { const op = l.ops[0]; if (op) this.player.run(`${op.func}()`, op); } return true;
+  }
+  showFresh() { const v = this.fresh; this.fresh = null; const s = engine.look(-1 >>> 1); v.show(s.picture, 0.01); this.stage.show(v); }
+  level(n) { const L = this.levels[n], p = this.place(L.place); this.under = `${p.id}/${L.lesson}`; this.enterView(p, `level${n}`); this.playing = n; if (this.fresh) { const v = this.fresh; this.fresh = null; v.angle = ['exam', 'plates', '', 'ground', '', '', '', '', '', '', '', ''][n]; v.show(engine.play(n, 1).picture, 0.01); v.things.forEach(t => v.drop(t, v.things, t.i.id)); v.links.forEach((q, id) => { this.drop(v, q, id); }); this.stage.show(v); } this.code.lesson = null; this.code.draw(); $('#tabs').hidden = true; this.crumbs(L.name, `${L.structure}, at ${p.name}`); this.game.start(n); this.layout(); }
+  drop(v, q, id) { v.scene.remove(q.mesh); q.tag?.remove(); v.unpick(q); v.links.delete(id); }
+  act(a) { if (this.playing != null) this.game.act(a); }
+
+  /* ---------- small things ---------- */
+  layout() {
+    const inPlace = this.view instanceof FloorView && !body.classList.contains('starting') && this.under !== 'campus', right = inPlace ? this.code.width() : 0; document.documentElement.style.setProperty('--right', right + 'px'); const b = this.bar.offsetHeight || 64, start = body.classList.contains('starting'); this.stage.setInset(start ? { left: Math.min(innerWidth * 0.38, 560), right: 0, top: 20, bottom: 20 } : { left: 14, right: right + 4, top: inPlace ? ($('#tabs').hidden ? 74 : 84) : 14, bottom: b + 30 }); let o = $('#opencode'); if (inPlace && !this.code.open && this.playing == null) { if (!o) { o = button('main', [icon('code'), ' C++ code'], () => this.code.toggle(true)); o.id = 'opencode'; body.append(o); } } else o?.remove();
+  }
+  furniture() { return ['#search', '#bar', '#tip', '#crumbs'].map(q => $(q)).filter(e => e && !e.hidden && e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }); }
+  pop(from, inside) { const p = $('#pop'); if (!p.hidden && this.popFrom === from) return this.closePop(); this.popFrom = from; p.textContent = ''; add(p, inside); p.hidden = false; const r = from.getBoundingClientRect(), w = p.offsetWidth, up = r.top > innerHeight / 2; p.style.left = `${Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2))}px`; p.style.top = up ? '' : `${r.bottom + 10}px`; p.style.bottom = up ? `${innerHeight - r.top + 14}px` : ''; from.setAttribute('aria-expanded', 'true'); }
+  closePop() { $('#pop').hidden = true; this.popFrom?.setAttribute('aria-expanded', 'false'); this.popFrom = null; }
+  tip(inside = null, cls = '') { const t = $('#tip'); t.hidden = !inside; t.className = cls; t.textContent = ''; if (inside) add(t, inside); }
+  key(e) {
+    if (e.target.closest?.('input, textarea, select') && e.target.type !== 'range') return; if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key;
+    if (k === 'Escape') { if (!$('#pop').hidden) return this.closePop(); if (!$('#page').hidden) return this.back(); if (!body.classList.contains('starting') && this.under && this.under !== 'campus') return this.go(this.playing != null ? this.under : 'campus'); return; } if (!$('#page').hidden) { if (location.hash === '#viva') vivaPage.key?.(k); return; }
+    if (k === ' ' && e.target.closest?.('button')) return; if (this.view instanceof FloorView && [' ', 'ArrowLeft', 'ArrowRight'].includes(k)) { e.preventDefault(); if (this.playing != null) this.game.key(k); else this.player.key(k); }
+  }
+}
+// which lesson shows the C++ of a level
+const SHORT = { bst: 'Search tree', chaining: 'Chaining', probing: 'Probing', traverse: 'BFS and DFS', dp: 'DP table', queens: 'Queens', segment: 'Segment tree', singly: 'Single', doubly: 'Double', circular: 'Circular' };
+const LESSON_OF = ['search', 'stack', 'singly', 'sorting', 'bst', 'avl', 'heap', 'probing', 'topo', 'spanning', 'dijkstra', 'huffman'];
+
+ready.then(() => document.fonts.ready).then(() => { window.app = new App(); }).catch(e => { $('#go').textContent = 'This browser cannot open it'; $('#start p').textContent = 'DSA Campus needs WebGL and WebAssembly. Please try a new version of Chrome. (' + e.message + ')'; console.error(e); });

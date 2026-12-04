@@ -108,21 +108,22 @@ private:
         if (!a) return;
         int len = a->type->len, n = count(size);
         bool table = lesson.id == "probing";            // 0 is an empty place, -1 is a place that was emptied
-        double x0 = -(len - 1) * GAP / 2;
+        const double gap = len > 12 ? 1.3 : GAP;
+        double x0 = -(len - 1) * gap / 2;
         inHand(3.1, skin.thing);
         const Var *low = var("low"), *high = var("high");
         for (int i = 0; i < len; i++) {
             int at = a->addr + i, v = num(at);
             bool out = low && high && (i < num(low->addr) || i > num(high->addr));
-            Item& t = pic.add(text("tile", i), skin.tile, x0 + i * GAP, 0);
+            Item& t = pic.add(text("tile", i), skin.tile, x0 + i * gap, 0);
             t.sub = text(i);
             t.look = out ? "off" : look(at);
             if (table ? v == 0 : i >= n) continue;
-            if (table && v < 0) { pic.add(text("gone", i), "cone", x0 + i * GAP, 0, "deleted"); continue; }
-            Item& it = pic.add(who(text(v)), skin.thing, x0 + i * GAP, 0, text(v));
+            if (table && v < 0) { pic.add(text("gone", i), "cone", x0 + i * gap, 0, "deleted"); continue; }
+            Item& it = pic.add(who(text(v)), skin.thing, x0 + i * gap, 0, text(v));
             it.look = out ? "off" : look(at);
         }
-        markers(len, [&](const Str& name, int i) { pic.sign(name, x0 + i * GAP, 1.25); });
+        markers(len, [&](const Str& name, int i) { pic.sign(name, x0 + i * gap, 1.25); });
     }
 
     void bars(const Str& array, const Str& size) {
@@ -196,11 +197,11 @@ private:
         pic.add("table", "table", 0, 0);
         for (int i = 0; i < n; i++) {
             Item& it = pic.add(text("plate", i), "plate", 0, 0, value(a->type->elem, a->addr + i));
-            it.y = 0.95 + i * 0.27;
+            it.y = 0.95 + i * 0.3;
             it.look = look(a->addr + i);
         }
         Item& m = pic.add("top", "pointer", 0, 0, text("top = ", num(t->addr)));
-        m.y = 0.95 + (n > 0 ? n - 1 : 0) * 0.27;
+        m.y = 0.95 + (n > 0 ? n - 1 : 0) * 0.3;
         m.look = look(t->addr);
         letters(3.4);
         if (const Var* v = var("item")) if (v->type->kind == K_CHAR && !var("code")) {
@@ -292,6 +293,8 @@ private:
         const Global* used = global("used");
         bool weights = !directed && lesson.id != "traverse";
         const Var *u = var("u"), *v = var("v");
+        bool begun = false;                             // before the first run all lists are 0, which means nothing yet
+        for (const char* name : {"dist", "waiting", "done", "visited", "leader", "parent"}) for (int i = 0; i < n; i++) { int at = list(name, i); if (at >= 0 && num(at)) begun = true; }
         for (int i = 0; i < n; i++) for (int j = directed ? 0 : i + 1; j < n; j++) {
             int at = g->addr + i * wide + j, w = num(at);
             if (w == 0 || (w >= 999)) continue;
@@ -301,14 +304,14 @@ private:
             int pi = list("parent", i), pj = list("parent", j);
             bool tree = (pi >= 0 && cell(pi).kind == 'i' && num(pi) == j) || (pj >= 0 && cell(pj).kind == 'i' && num(pj) == i);
             if (used && (num(used->addr + i * used->type->elem->len + j) || num(used->addr + j * used->type->elem->len + i))) tree = true;
-            if (tree) l.look = "done";
+            if (tree && begun) l.look = "done";
             if (*look(at) || *look(g->addr + j * wide + i)) l.look = u && v ? "now" : l.look;
         }
         for (int i = 0; i < n; i++) {
             Item& it = pic.add(text("n", i), skin.thing, x[i], z[i], i < lesson.labels.size() ? lesson.labels[i] : text(i));
             int d = list("dist", i), w = list("waiting", i), f = list("done", i), s = list("visited", i), lead = list("leader", i);
-            if (d >= 0 && cell(d).kind == 'i') it.sub = num(d) >= 999 ? Str("no way yet") : num(d) < 0 ? Str() : text(num(d), lesson.id == "dijkstra" ? " min" : lesson.id == "traverse" ? (num(d) == 1 ? " stop away" : " stops away") : "");
-            if (w >= 0 && cell(w).kind == 'i') it.sub = num(w) == 0 ? Str("ready") : text("needs ", num(w));
+            if (d >= 0 && begun && cell(d).kind == 'i') it.sub = num(d) >= 999 ? Str("no way yet") : num(d) < 0 ? Str() : text(num(d), lesson.id == "dijkstra" ? " min" : lesson.id == "traverse" ? (num(d) == 1 ? " stop away" : " stops away") : "");
+            if (w >= 0 && begun && cell(w).kind == 'i') it.sub = num(w) == 0 ? Str("ready") : text("needs ", num(w));
             if (lead >= 0 && cell(lead).kind == 'i' && used && step.line > 60) it.sub = text("group ", num(lead));
             bool finished = (f >= 0 && num(f) > 0) || (s >= 0 && num(s) > 0);
             if (finished) it.look = "done";

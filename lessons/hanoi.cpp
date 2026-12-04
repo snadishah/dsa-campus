@@ -46,6 +46,11 @@ void solve(int disks) {
     hanoi(disks, 0, 2, 1);
 }
 
+//@ setup
+void setup() {
+    build(4);
+}
+
 int main() {
     solve(3);
     for (int i = 0; i < height[2]; i++) cout << peg[2][i];

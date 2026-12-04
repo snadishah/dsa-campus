@@ -1,16 +1,15 @@
-// A small box of building blocks. Every model in PAKNET (landmarks, offices, routers, desks) is made here
-// in code from simple solids, then joined into one mesh per material so it draws fast.
+// A small box of building blocks. Every model on the campus is made here in code from simple
+// solids, then joined into one mesh per material so that it draws fast. (First written for PAKNET.)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // real materials, quietly coloured: the only strong colours on screen belong to packets
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, envMapIntensity: 0.5, ...o });
 export const MAT = {
-  marble: M('#f3f4f2', { roughness: 0.5 }), white: M('#e9ecea'), plaster: M('#dcdfda'), concrete: M('#bcc2bf'), stone: M('#a9aca4'), dark: M('#59635f'), black: M('#272e2c', { roughness: 0.6 }),
-  redstone: M('#a9604a'), brick: M('#b9765a'), mud: M('#c5a583'), sand: M('#d4bd97'), wood: M('#9b7350'), greenwood: M('#4e7a5c'), roof: M('#8d968f'), cap: M('#c4cdca'), tile: M('#3f7f93', { roughness: 0.45 }),
-  glass: M('#7f9dac', { roughness: 0.12, metalness: 0.35, envMapIntensity: 1 }), darkglass: M('#3c5563', { roughness: 0.15, metalness: 0.4, envMapIntensity: 1 }), steel: M('#aab4b6', { roughness: 0.38, metalness: 0.6, envMapIntensity: 0.9 }), gold: M('#d7a63c', { roughness: 0.35, metalness: 0.7, envMapIntensity: 1 }),
-  leaf: M('#62835a', { roughness: 1 }), juniper: M('#4d6b50', { roughness: 1 }), trunk: M('#7a624c'), grass: M('#b9c8a8', { roughness: 1 }), water: M('#8fb4c2', { roughness: 0.15, metalness: 0.1 }), road: M('#b4bbb8', { roughness: 1 }), base: M('#eef1ef', { roughness: 0.95 }), kerb: M('#d5dad7', { roughness: 1 }), wall: M('#ffffff', { roughness: 0.95, envMapIntensity: 0.95 }), floor: M('#eef2f0', { roughness: 0.9, envMapIntensity: 0.6 }), block: M('#dfe3e0', { roughness: 0.95 }), snow: M('#ffffff', { roughness: 0.9 }), rock: M('#8d8a83', { roughness: 1 }),
-  crane: M('#4a7fa0', { roughness: 0.6 }), red: M('#b8493c'), blue: M('#3f6fa3'), yellow: M('#d9a930'), green: M('#01411c'), screen: new THREE.MeshBasicMaterial({ color: '#dcebe9' }), led: new THREE.MeshBasicMaterial({ color: '#39c46b' }), lamp: new THREE.MeshBasicMaterial({ color: '#fff3cf' })
+  white: M('#f4f5f3'), cream: M('#efe4d0'), sand: M('#d9b88f'), sand2: M('#c9a275'), plaster: M('#e6e2da'), concrete: M('#b9bfc4'), dark: M('#4a5562'), black: M('#262d36', { roughness: 0.6 }),
+  wood: M('#b98a5b'), wood2: M('#8f6640'), blue: M('#1c5fae'), navy: M('#0a3d7c'), dome: M('#7f95a8', { roughness: 0.5 }), steel: M('#b4bcc4', { roughness: 0.35, metalness: 0.55, envMapIntensity: 0.9 }),
+  glass: M('#8fb4cf', { roughness: 0.12, metalness: 0.3, envMapIntensity: 1 }), leaf: M('#6d9a55', { roughness: 1 }), leaf2: M('#557f48', { roughness: 1 }), trunk: M('#7a5c40', { roughness: 1 }), grass: M('#a8c686', { roughness: 1 }), water: M('#7db4d0', { roughness: 0.12 }),
+  road: M('#8b929a', { roughness: 1 }), line: M('#f2f3f1', { roughness: 1 }), skin: M('#c98f66'), hair: M('#2b211b'), yellow: M('#ffc93c'), orange: M('#f28c38'), red: M('#d0483c'), green: M('#3f9a63'), gown: M('#1d2f4d'), gold: M('#e0b040'), tile: M('#f7f4ee'), terracotta: M('#d79a77'), rubber: M('#39506b'), carpet: M('#c9d5e2'), teal: M('#bfe0da'), paper: M('#ffffff', { roughness: 0.9 }),
 };
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);

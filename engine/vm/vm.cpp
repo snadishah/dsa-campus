@@ -880,8 +880,9 @@ bool Vm::test(Expr* e, const char* yes, const char* no) {
     if (!quiet) {
         Str with = explain(e), code = src(e);
         Str n = text("`", code, "`");
-        if (with != code) n += text(" is `", with, "`");
-        addStep(e->line, text(n, t ? ": true. " : ": false. ", t ? yes : no));
+        if (with == "true" || with == "false" || with == code) n += t ? " is true. " : " is false. ";
+        else n += text(" is `", with, t ? "`: true. " : "`: false. ");
+        addStep(e->line, text(n, t ? yes : no));
         steps.back().truth = t;
         steps.back().ask = code;
     }

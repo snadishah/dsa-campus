@@ -18,9 +18,9 @@ static void plates(Picture& p, const YardGame& g) {
     p.add("pile", "table", 0, 0).sub = "your pile";
     p.add("washer", "table", -5, 0).sub = "clean plates";
     p.add("guests", "table", 5, 0).sub = "served";
-    for (int i = 0; i < g.coming.size(); i++) { Item& it = p.add(text("p", g.coming[i]), "plate", -5, 0, text(g.coming[i])); it.y = 0.95 + i * 0.27; if (i == g.coming.size() - 1) { it.act = 0; it.look = "now"; } }
-    for (int i = 0; i < g.siding.size(); i++) { Item& it = p.add(text("p", g.siding[i]), "plate", 0, 0, text(g.siding[i])); it.y = 0.95 + i * 0.27; if (i == g.siding.size() - 1) { it.act = 1; it.look = "now"; } }
-    for (int i = 0; i < g.gone.size(); i++) { Item& it = p.add(text("p", g.gone[i]), "plate", 5, 0, text(g.gone[i])); it.y = 0.95 + i * 0.27; it.look = "done"; }
+    for (int i = 0; i < g.coming.size(); i++) { Item& it = p.add(text("p", g.coming[i]), "plate", -5, 0, text(g.coming[i])); it.y = 0.95 + i * 0.3; if (i == g.coming.size() - 1) { it.act = 0; it.look = "now"; } }
+    for (int i = 0; i < g.siding.size(); i++) { Item& it = p.add(text("p", g.siding[i]), "plate", 0, 0, text(g.siding[i])); it.y = 0.95 + i * 0.3; if (i == g.siding.size() - 1) { it.act = 1; it.look = "now"; } }
+    for (int i = 0; i < g.gone.size(); i++) { Item& it = p.add(text("p", g.gone[i]), "plate", 5, 0, text(g.gone[i])); it.y = 0.95 + i * 0.3; it.look = "done"; }
 }
 
 static void trail(Picture& p, const ChainGame& g) {
