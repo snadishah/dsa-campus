@@ -86,7 +86,8 @@ PlatesGame::PlatesGame(unsigned seed) {
     // Play the yard backwards with random choices: that gives an order that can be solved.
     Dice dice(seed);
     const int n = 9;
-    Vec<int> order, pile;
+    Vec<int> order;
+    Stack<int> pile;
     int nextIn = n;                                     // departures reversed: n, n-1, ... 1
     while (order.size() < n) {
         bool in = nextIn > 0 && (pile.empty() || dice.roll(100) < 58);
@@ -99,7 +100,7 @@ PlatesGame::PlatesGame(unsigned seed) {
 void PlatesGame::park() {
     if (won || lost || waiting || coming.empty()) return;
     int w = coming.back();
-    if (!pile.empty() && pile.back() < w) { wrong(text("Plate ", pile.back(), " would be stuck under ", w, ", and it must go out first.")); return; }
+    if (!pile.empty() && pile.top() < w) { wrong(text("Plate ", pile.top(), " would be stuck under ", w, ", and it must go out first.")); return; }
     pile.push(coming.pop());
     moves++;
     right(text("Plate ", w, " is on top of the pile."));
@@ -108,7 +109,7 @@ void PlatesGame::leave() {
     if (won || lost || waiting) return;
     int want = gone.size() + 1;
     if (pile.empty()) { wrong("The pile is empty. Popping an empty stack is called underflow."); return; }
-    if (pile.back() != want) { wrong(text("Plate ", pile.back(), " is on top, but ", want, " must go out now.")); return; }
+    if (pile.top() != want) { wrong(text("Plate ", pile.top(), " is on top, but ", want, " must go out now.")); return; }
     gone.push(pile.pop());
     moves++;
     right(text("Plate ", want, " is served."));
@@ -541,7 +542,7 @@ void RadioGame::join(int a, int b) {
 // The level uses these for "Show one move" and "Watch the code", and the tests
 // use them to prove that every level can be won with three stars.
 void ExamGame::play() { look((lo + hi) / 2); }
-void PlatesGame::play() { if (!pile.empty() && pile.back() == gone.size() + 1) leave(); else park(); }
+void PlatesGame::play() { if (!pile.empty() && pile.top() == gone.size() + 1) leave(); else park(); }
 void TrailGame::play() {
     if (foundLoop()) loop();
     else if (cur < 0) act(FINISH);

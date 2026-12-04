@@ -1,6 +1,6 @@
 // campus.h - the real NUST H-12 campus: buildings, roads and places.
 //
-// The roads are a graph with more than a thousand crossings (OpenStreetMap).
+// The roads are a graph with more than three thousand crossings (OpenStreetMap).
 // Finding a way on it uses the structures from ds/: a min-heap, a queue, hash
 // maps and disjoint sets. The search box uses the trie.
 #pragma once

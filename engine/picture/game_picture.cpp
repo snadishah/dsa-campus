@@ -19,7 +19,12 @@ static void plates(Picture& p, const PlatesGame& g) {
     p.add("washer", "table", -5, 0).sub = "clean plates";
     p.add("guests", "table", 5, 0).sub = "served";
     for (int i = 0; i < g.coming.size(); i++) { Item& it = p.add(text("p", g.coming[i]), "plate", -5, 0, text(g.coming[i])); it.y = 0.95 + i * 0.3; if (i == g.coming.size() - 1) { it.act = 0; it.look = "now"; } }
-    for (int i = 0; i < g.pile.size(); i++) { Item& it = p.add(text("p", g.pile[i]), "plate", 0, 0, text(g.pile[i])); it.y = 0.95 + i * 0.3; if (i == g.pile.size() - 1) { it.act = 1; it.look = "now"; } }
+    int high = g.pile.size();
+    for (const Stack<int>::Node* n = g.pile.topNode(); n; n = n->below) {       // from the top plate down
+        Item& it = p.add(text("p", n->data), "plate", 0, 0, text(n->data));
+        it.y = 0.95 + --high * 0.3;
+        if (n == g.pile.topNode()) { it.act = 1; it.look = "now"; }
+    }
     for (int i = 0; i < g.gone.size(); i++) { Item& it = p.add(text("p", g.gone[i]), "plate", 5, 0, text(g.gone[i])); it.y = 0.95 + i * 0.3; it.look = "done"; }
 }
 

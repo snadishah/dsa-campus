@@ -529,7 +529,7 @@ const BUILT = [
     'You type in the search box',
     'Trie',
     'trie',
-    'Each letter goes one step down. A second walk allows one wrong letter, so "libary" still finds the library.',
+    'Each letter goes one step down. If you spell it wrong, a table of edit distances finds the closest name: "libary" still finds the library.',
   ],
   [
     'You ask for the way',
@@ -541,7 +541,7 @@ const BUILT = [
     'Roads of the map are joined',
     'Disjoint sets',
     'graph',
-    'A road that cannot be reached from the main gate is left out, so there is always a way.',
+    'Roads that are not joined to the rest are left out, so there is always a way.',
   ],
   [
     'You go back one step in the code',
@@ -559,7 +559,7 @@ const BUILT = [
     'new and delete run',
     'AVL tree',
     'avl',
-    'All free and used blocks are kept in order of address, so a wrong pointer is noticed at once.',
+    'All blocks in use are kept in order of address, so a pointer to deleted memory is noticed at once.',
   ],
   [
     'A lost block is found',
@@ -575,12 +575,17 @@ const BUILT = [
     'Some levels need others. The list is sorted so that you always know what you need.',
   ],
   [
-    'The plate game checks the best way',
+    'You pile up plates in the game',
     'Stack',
     'stack',
-    'The engine plays the level itself, with the same structure, to know the best result.',
+    'Your pile is a real linked stack. The engine plays the level backwards first, so that it can always be won.',
   ],
-  ['Times are measured', 'Six sorting methods', 'sorts', 'The race and the speed test run exactly these functions.'],
+  [
+    'Methods race and are timed',
+    'Six sorting methods',
+    'sorts',
+    'The race and the speed test run exactly these functions.',
+  ],
 ];
 export function builtPage(app) {
   const c = app.map,

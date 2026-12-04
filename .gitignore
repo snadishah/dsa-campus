@@ -1,4 +1,5 @@
 node_modules/
 build/
-dist/
+dist/engine.js
 .DS_Store
+graphify-out/

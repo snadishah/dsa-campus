@@ -2,7 +2,7 @@
 // compiled into the tests, where small robots play each level to prove that it
 // can be won and that three stars are possible.
 //
-// Every "par" comes from running the real algorithm in src/ds on the same data.
+// Every "par" comes from running the real algorithm in engine/ds on the same data.
 #pragma once
 #include "../ds/avl.h"
 #include "../ds/graph.h"
@@ -70,7 +70,8 @@ struct ExamGame : Game {
 
 // 2. Stack: plates must go out in order, with only one pile to keep them on.
 struct PlatesGame : Game {
-    Vec<int> coming, pile, gone;                      // coming: the next plate is at the end
+    Vec<int> coming, gone;                              // coming: the next plate is at the end
+    Stack<int> pile;
     explicit PlatesGame(unsigned seed);
     void park();
     void play() override;

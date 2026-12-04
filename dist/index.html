@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSA Campus</title>
+<meta name="description" content="Walk around NUST in 3D. Every place runs on a data structure, written in C++.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a3d7c'/%3E%3Cg stroke='%23fff' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M16 9L9 20M16 9l7 11'/%3E%3C/g%3E%3Ccircle cx='16' cy='9' r='4' fill='%23ffc93c'/%3E%3Ccircle cx='9' cy='22' r='4' fill='%23fff'/%3E%3Ccircle cx='23' cy='22' r='4' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="starting">
+<main id="stage" aria-label="Campus"></main>
+<nav id="crumbs" aria-label="Where you are"></nav>
+<nav id="tabs" aria-label="Topics of this place" hidden></nav>
+<section id="start">
+  <h1>DSA Campus</h1>
+  <p>Every place at NUST runs on a data structure. Walk in, use it, and watch its C++ run.</p>
+  <button id="go" class="main big" type="button" disabled>Loading…</button>
+</section>
+<div id="search" role="search"></div>
+<div id="tip" role="status" hidden></div>
+<footer id="bar"></footer>
+<aside id="panel" hidden></aside>
+<div id="pop" hidden></div>
+<section id="page" hidden></section>
+<script src="app.js"></script>
+</body>
+</html>

@@ -38,18 +38,3 @@ public:
     }
     void clear() { front_ = count = 0; }
 };
-
-// A ring that keeps only the newest N items (used for frame times).
-template <class T, int N>
-class Ring {
-    T slots[N] = {};
-    int next = 0;
-    int count = 0;
-
-public:
-    void add(const T& x) { slots[next] = x; next = (next + 1) % N; if (count < N) count++; }
-    int size() const { return count; }
-    int head() const { return next; }
-    const T& at(int i) const { return slots[(next - count + i + N) % N]; }   // 0 = oldest
-    const T& slot(int i) const { return slots[i]; }
-};
