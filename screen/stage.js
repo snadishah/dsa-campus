@@ -4,90 +4,297 @@ import * as THREE from 'three';
 
 const both = t => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const rad = d => d * Math.PI / 180;
+const rad = d => (d * Math.PI) / 180;
 
 export class Stage {
   constructor(box) {
     this.box = box;
-    const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    r.toneMapping = THREE.LinearToneMapping; r.toneMappingExposure = 0.74; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.sharp = Math.min(devicePixelRatio, 2); r.setPixelRatio(this.sharp);
-    this.old = document.createElement('canvas'); this.old.className = 'old';
-    this.tags = document.createElement('div'); this.tags.className = 'tags';
+    const r = (this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    }));
+    r.toneMapping = THREE.LinearToneMapping;
+    r.toneMappingExposure = 0.74;
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.sharp = Math.min(devicePixelRatio, 2);
+    r.setPixelRatio(this.sharp);
+    this.old = document.createElement('canvas');
+    this.old.className = 'old';
+    this.tags = document.createElement('div');
+    this.tags.className = 'tags';
     box.append(r.domElement, this.old, this.tags);
-    this.cam = new THREE.PerspectiveCamera(26, 1, 1, 900); this.ray = new THREE.Raycaster();
-    this.inset = { left: 0, right: 0, top: 70, bottom: 110 }; this.shown = { ...this.inset };
-    this.drag = { az: 0, el: 0, taz: 0, tel: 0 }; this.slow = { t: 0, n: 0 }; this.last = performance.now();
-    addEventListener('resize', () => this.size()); this.size(); this.mouse();
-    const loop = now => { requestAnimationFrame(loop); this.frame(now); };
+    this.cam = new THREE.PerspectiveCamera(26, 1, 1, 900);
+    this.ray = new THREE.Raycaster();
+    this.inset = { left: 0, right: 0, top: 70, bottom: 110 };
+    this.shown = { ...this.inset };
+    this.drag = { az: 0, el: 0, taz: 0, tel: 0 };
+    this.slow = { t: 0, n: 0 };
+    this.last = performance.now();
+    addEventListener('resize', () => this.size());
+    this.size();
+    this.mouse();
+    const loop = now => {
+      requestAnimationFrame(loop);
+      this.frame(now);
+    };
     requestAnimationFrame(loop);
   }
-  size() { this.W = innerWidth; this.H = innerHeight; this.renderer.setSize(this.W, this.H); this.aim(); if (this.view) this.look(this.view.pose(this), 0); }
+  size() {
+    this.W = innerWidth;
+    this.H = innerHeight;
+    this.renderer.setSize(this.W, this.H);
+    this.aim();
+    if (this.view) this.look(this.view.pose(this), 0);
+  }
   // the free part of the window, where nothing lies over the picture
-  get free() { const i = this.inset; return { w: this.W - i.left - i.right, h: this.H - i.top - i.bottom }; }
-  setInset(i, secs = 0.5) { const to = { ...this.inset, ...i }; if (Object.keys(to).every(k => to[k] === this.inset[k])) return; this.inset = to; this.insetMove = { from: { ...this.shown }, t: 0, secs: calm.matches ? 0.01 : secs }; if (this.view) this.look(this.view.pose(this), secs); }
-  aim() { const i = this.shown; this.cam.aspect = this.W / this.H; this.cam.setViewOffset(this.W, this.H, (i.right - i.left) / 2, (i.bottom - i.top) / 2, this.W, this.H); }
+  get free() {
+    const i = this.inset;
+    return { w: this.W - i.left - i.right, h: this.H - i.top - i.bottom };
+  }
+  setInset(i, secs = 0.5) {
+    const to = { ...this.inset, ...i };
+    if (Object.keys(to).every(k => to[k] === this.inset[k])) return;
+    this.inset = to;
+    this.insetMove = { from: { ...this.shown }, t: 0, secs: calm.matches ? 0.01 : secs };
+    if (this.view) this.look(this.view.pose(this), secs);
+  }
+  aim() {
+    const i = this.shown;
+    this.cam.aspect = this.W / this.H;
+    this.cam.setViewOffset(this.W, this.H, (i.right - i.left) / 2, (i.bottom - i.top) / 2, this.W, this.H);
+  }
 
   // a new view fades in over a photo of the old one
   show(view) {
-    if (this.view) { this.render(); const c = this.old, g = this.renderer.domElement; c.width = g.width; c.height = g.height; c.getContext('2d').drawImage(g, 0, 0); c.style.transition = 'none'; c.style.opacity = 1; void c.offsetWidth; c.style.transition = 'opacity .45s ease-out'; c.style.opacity = 0; this.view.leave?.(); }
-    this.view = view; this.tags.textContent = ''; this.drag = { az: 0, el: 0, taz: 0, tel: 0 }; view.enter(this); this.renderer.shadowMap.needsUpdate = true;
-    const end = view.pose(this); this.at = { ...end, dist: end.dist * (view.from || 1.2) }; this.look(end, 0.9);
+    if (this.view) {
+      this.render();
+      const c = this.old,
+        g = this.renderer.domElement;
+      c.width = g.width;
+      c.height = g.height;
+      c.getContext('2d').drawImage(g, 0, 0);
+      c.style.transition = 'none';
+      c.style.opacity = 1;
+      void c.offsetWidth;
+      c.style.transition = 'opacity .45s ease-out';
+      c.style.opacity = 0;
+      this.view.leave?.();
+    }
+    this.view = view;
+    this.tags.textContent = '';
+    this.drag = { az: 0, el: 0, taz: 0, tel: 0 };
+    view.enter(this);
+    this.renderer.shadowMap.needsUpdate = true;
+    const end = view.pose(this);
+    this.at = { ...end, dist: end.dist * (view.from || 1.2) };
+    this.look(end, 0.9);
   }
-  look(to, secs = 0.9) { if (!secs || !this.at || calm.matches) { this.at = { ...to }; this.move = null; return Promise.resolve(); } return new Promise(done => { this.move?.done(); this.move = { from: { ...this.at }, to: { ...to }, t: 0, secs, done }; }); }
+  look(to, secs = 0.9) {
+    if (!secs || !this.at || calm.matches) {
+      this.at = { ...to };
+      this.move = null;
+      return Promise.resolve();
+    }
+    return new Promise(done => {
+      this.move?.done();
+      this.move = { from: { ...this.at }, to: { ...to }, t: 0, secs, done };
+    });
+  }
 
   // the camera distance at which all points fit into the free part of the window
   fit(points, az, el, margin = 0.94) {
-    const c = new THREE.Vector3(), box = new THREE.Box3().setFromPoints(points), mid = box.getCenter(new THREE.Vector3()), f = this.free, tan = Math.tan(rad(this.cam.fov / 2)), dir = this.dir(az, el);
-    const right = new THREE.Vector3(Math.cos(rad(az)), 0, -Math.sin(rad(az))), up = new THREE.Vector3().crossVectors(dir, right); let dist = 4;
-    const sx = f.w / this.H * tan * margin, sy = f.h / this.H * tan * margin;
+    const c = new THREE.Vector3(),
+      box = new THREE.Box3().setFromPoints(points),
+      mid = box.getCenter(new THREE.Vector3()),
+      f = this.free,
+      tan = Math.tan(rad(this.cam.fov / 2)),
+      dir = this.dir(az, el);
+    const right = new THREE.Vector3(Math.cos(rad(az)), 0, -Math.sin(rad(az))),
+      up = new THREE.Vector3().crossVectors(dir, right);
+    let dist = 4;
+    const sx = (f.w / this.H) * tan * margin,
+      sy = (f.h / this.H) * tan * margin;
     for (let round = 0; round < 8; round++) {
-      let need = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-      for (const p of points) { c.copy(p).sub(mid); need = Math.max(need, c.dot(dir) + Math.abs(c.dot(right)) / sx, c.dot(dir) + Math.abs(c.dot(up)) / sy); }
+      let need = 0,
+        x0 = 1e9,
+        x1 = -1e9,
+        y0 = 1e9,
+        y1 = -1e9;
+      for (const p of points) {
+        c.copy(p).sub(mid);
+        need = Math.max(need, c.dot(dir) + Math.abs(c.dot(right)) / sx, c.dot(dir) + Math.abs(c.dot(up)) / sy);
+      }
       dist = need;
-      for (const p of points) { c.copy(p).sub(mid); const k = 1 / (dist - c.dot(dir)); x0 = Math.min(x0, c.dot(right) * k); x1 = Math.max(x1, c.dot(right) * k); y0 = Math.min(y0, c.dot(up) * k); y1 = Math.max(y1, c.dot(up) * k); }
-      mid.addScaledVector(right, (x0 + x1) / 2 * dist * 0.8).addScaledVector(up, (y0 + y1) / 2 * dist * 0.8);
+      for (const p of points) {
+        c.copy(p).sub(mid);
+        const k = 1 / (dist - c.dot(dir));
+        x0 = Math.min(x0, c.dot(right) * k);
+        x1 = Math.max(x1, c.dot(right) * k);
+        y0 = Math.min(y0, c.dot(up) * k);
+        y1 = Math.max(y1, c.dot(up) * k);
+      }
+      mid.addScaledVector(right, ((x0 + x1) / 2) * dist * 0.8).addScaledVector(up, ((y0 + y1) / 2) * dist * 0.8);
     }
     return { x: mid.x, y: mid.y, z: mid.z, dist, az, el };
   }
-  dir(az, el) { return new THREE.Vector3(Math.sin(rad(az)) * Math.cos(rad(el)), Math.sin(rad(el)), Math.cos(rad(az)) * Math.cos(rad(el))); }
-  project(x, y, z) { const v = this.v ||= new THREE.Vector3(); v.set(x, y, z).project(this.cam); return { x: (v.x + 1) / 2 * this.W, y: (1 - v.y) / 2 * this.H, z: v.z }; }
+  dir(az, el) {
+    return new THREE.Vector3(
+      Math.sin(rad(az)) * Math.cos(rad(el)),
+      Math.sin(rad(el)),
+      Math.cos(rad(az)) * Math.cos(rad(el)),
+    );
+  }
+  project(x, y, z) {
+    const v = (this.v ||= new THREE.Vector3());
+    v.set(x, y, z).project(this.cam);
+    return { x: ((v.x + 1) / 2) * this.W, y: ((1 - v.y) / 2) * this.H, z: v.z };
+  }
 
   mouse() {
-    const c = this.renderer.domElement; let down = null;
-    c.addEventListener('pointermove', e => { this.ptr = { x: e.clientX, y: e.clientY }; if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.hypot(dx, dy) > 5) down.moved = true; if (down.moved) { this.drag.taz = Math.max(-50, Math.min(50, down.az - dx * 0.16)); this.drag.tel = Math.max(-22, Math.min(26, down.el + dy * 0.11)); } });
-    c.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, az: this.drag.taz, el: this.drag.tel }; c.setPointerCapture(e.pointerId); });
-    c.addEventListener('pointerup', e => { const d = down; down = null; if (d && !d.moved) { const h = this.hit(e.clientX, e.clientY); if (h) h.userData.click(); else this.onNothing?.(); } });
-    c.addEventListener('pointerleave', () => { this.ptr = null; });
-    c.addEventListener('wheel', e => { e.preventDefault(); const z = this.zoom || 1; this.zoom = Math.max(0.45, Math.min(1.25, z * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
+    const c = this.renderer.domElement;
+    let down = null;
+    c.addEventListener('pointermove', e => {
+      this.ptr = { x: e.clientX, y: e.clientY };
+      if (!down) return;
+      const dx = e.clientX - down.x,
+        dy = e.clientY - down.y;
+      if (Math.hypot(dx, dy) > 5) down.moved = true;
+      if (down.moved) {
+        this.drag.taz = Math.max(-50, Math.min(50, down.az - dx * 0.16));
+        this.drag.tel = Math.max(-22, Math.min(26, down.el + dy * 0.11));
+      }
+    });
+    c.addEventListener('pointerdown', e => {
+      down = { x: e.clientX, y: e.clientY, az: this.drag.taz, el: this.drag.tel };
+      c.setPointerCapture(e.pointerId);
+    });
+    c.addEventListener('pointerup', e => {
+      const d = down;
+      down = null;
+      if (d && !d.moved) {
+        const h = this.hit(e.clientX, e.clientY);
+        if (h) h.userData.click();
+        else this.onNothing?.();
+      }
+    });
+    c.addEventListener('pointerleave', () => {
+      this.ptr = null;
+    });
+    c.addEventListener(
+      'wheel',
+      e => {
+        e.preventDefault();
+        const z = this.zoom || 1;
+        this.zoom = Math.max(0.45, Math.min(1.25, z * Math.exp(e.deltaY * 0.0012)));
+      },
+      { passive: false },
+    );
   }
-  hit(x, y) { if (!this.view?.picks?.length) return null; this.ray.setFromCamera(new THREE.Vector2(x / this.W * 2 - 1, 1 - y / this.H * 2), this.cam); return this.ray.intersectObjects(this.view.picks, false)[0]?.object || null; }
+  hit(x, y) {
+    if (!this.view?.picks?.length) return null;
+    this.ray.setFromCamera(new THREE.Vector2((x / this.W) * 2 - 1, 1 - (y / this.H) * 2), this.cam);
+    return this.ray.intersectObjects(this.view.picks, false)[0]?.object || null;
+  }
 
   frame(now) {
-    const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; if (!this.view) return;
-    const s = this.slow; s.t += dt; if (++s.n >= 60) { if (s.t / s.n > 0.027 && this.sharp > 1 && !document.hidden) { this.sharp = Math.max(1, this.sharp - 0.35); this.renderer.setPixelRatio(this.sharp); } s.t = s.n = 0; } // slow laptop: a little less sharp
+    const dt = Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    if (!this.view) return;
+    const s = this.slow;
+    s.t += dt;
+    if (++s.n >= 60) {
+      if (s.t / s.n > 0.027 && this.sharp > 1 && !document.hidden) {
+        this.sharp = Math.max(1, this.sharp - 0.35);
+        this.renderer.setPixelRatio(this.sharp);
+      }
+      s.t = s.n = 0;
+    } // slow laptop: a little less sharp
     this.step(dt);
   }
   step(dt) {
-    const m = this.move; if (m) { m.t = Math.min(1, m.t + dt / m.secs); const k = both(m.t); for (const q in m.to) this.at[q] = m.from[q] + (m.to[q] - m.from[q]) * k; if (m.t >= 1) { this.move = null; m.done(); } }
-    const i = this.insetMove; if (i) { i.t = Math.min(1, i.t + dt / i.secs); for (const q in this.inset) this.shown[q] = i.from[q] + (this.inset[q] - i.from[q]) * both(i.t); if (i.t >= 1) this.insetMove = null; }
-    const d = this.drag; d.az += (d.taz - d.az) * Math.min(1, dt * 9); d.el += (d.tel - d.el) * Math.min(1, dt * 9); this.zoomed = (this.zoomed || 1) + ((this.zoom || 1) - (this.zoomed || 1)) * Math.min(1, dt * 9);
+    const m = this.move;
+    if (m) {
+      m.t = Math.min(1, m.t + dt / m.secs);
+      const k = both(m.t);
+      for (const q in m.to) this.at[q] = m.from[q] + (m.to[q] - m.from[q]) * k;
+      if (m.t >= 1) {
+        this.move = null;
+        m.done();
+      }
+    }
+    const i = this.insetMove;
+    if (i) {
+      i.t = Math.min(1, i.t + dt / i.secs);
+      for (const q in this.inset) this.shown[q] = i.from[q] + (this.inset[q] - i.from[q]) * both(i.t);
+      if (i.t >= 1) this.insetMove = null;
+    }
+    const d = this.drag;
+    d.az += (d.taz - d.az) * Math.min(1, dt * 9);
+    d.el += (d.tel - d.el) * Math.min(1, dt * 9);
+    this.zoomed = (this.zoomed || 1) + ((this.zoom || 1) - (this.zoomed || 1)) * Math.min(1, dt * 9);
     if (this.view.turning && !calm.matches) d.taz = d.az += dt * 1.6;
-    const p = this.at, el = Math.max(12, Math.min(86, p.el + d.el)), az = p.az + d.az; this.cam.position.copy(this.dir(az, el)).multiplyScalar(p.dist * this.zoomed); this.cam.position.x += p.x; this.cam.position.y += p.y; this.cam.position.z += p.z; this.cam.lookAt(p.x, p.y, p.z); this.aim(); this.cam.updateMatrixWorld();
-    const h = this.ptr && !this.move ? this.hit(this.ptr.x, this.ptr.y) : null; this.renderer.domElement.style.cursor = h ? 'pointer' : 'grab'; this.view.hover?.(h);
-    this.view.update(dt, this); this.render();
+    const p = this.at,
+      el = Math.max(12, Math.min(86, p.el + d.el)),
+      az = p.az + d.az;
+    this.cam.position.copy(this.dir(az, el)).multiplyScalar(p.dist * this.zoomed);
+    this.cam.position.x += p.x;
+    this.cam.position.y += p.y;
+    this.cam.position.z += p.z;
+    this.cam.lookAt(p.x, p.y, p.z);
+    this.aim();
+    this.cam.updateMatrixWorld();
+    const h = this.ptr && !this.move ? this.hit(this.ptr.x, this.ptr.y) : null;
+    this.renderer.domElement.style.cursor = h ? 'pointer' : 'grab';
+    this.view.hover?.(h);
+    this.view.update(dt, this);
+    this.render();
   }
-  render() { this.renderer.render(this.view.scene, this.cam); }
+  render() {
+    this.renderer.render(this.view.scene, this.cam);
+  }
 }
 
 // soft light from the whole sky and one sun from the north-west, the same in every view
 let sky = null;
 export function daylight(scene, renderer, size, middle = [0, 0, 0], map = 2048) {
   if (!sky) {
-    const s = new THREE.Scene(), panel = (color, power, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
-    s.background = new THREE.Color('#cbd5de'); panel('#ffffff', 5.5, 12, 12, -7, 12, -2); panel('#eaf3ff', 2.2, 16, 8, 10, 6, 8); panel('#ffffff', 2, 10, 6, 0, 4, -14); panel('#c4c2b6', 0.7, 40, 40, 0, -8, 0);
-    const g = new THREE.PMREMGenerator(renderer); sky = g.fromScene(s, 0.03).texture; g.dispose();
+    const s = new THREE.Scene(),
+      panel = (color, power, w, h, x, y, z) => {
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }),
+        );
+        m.position.set(x, y, z);
+        m.lookAt(0, 0, 0);
+        s.add(m);
+      };
+    s.background = new THREE.Color('#cbd5de');
+    panel('#ffffff', 5.5, 12, 12, -7, 12, -2);
+    panel('#eaf3ff', 2.2, 16, 8, 10, 6, 8);
+    panel('#ffffff', 2, 10, 6, 0, 4, -14);
+    panel('#c4c2b6', 0.7, 40, 40, 0, -8, 0);
+    const g = new THREE.PMREMGenerator(renderer);
+    sky = g.fromScene(s, 0.03).texture;
+    g.dispose();
   }
-  scene.environment = sky; const sun = new THREE.DirectionalLight('#fff0d8', 3.2), t = new THREE.Vector3(...middle); sun.position.set(-0.6, 1.1, 0.5).multiplyScalar(size * 2).add(t); sun.target.position.copy(t); sun.castShadow = true;
-  Object.assign(sun.shadow, { radius: 3, bias: -0.0005, normalBias: 0.02 * size / 12 }); sun.shadow.mapSize.set(map, map); const c = sun.shadow.camera; c.left = c.bottom = -size; c.right = c.top = size; c.near = size * 0.2; c.far = size * 5; scene.add(sun, sun.target); return sun;
+  scene.environment = sky;
+  const sun = new THREE.DirectionalLight('#fff0d8', 3.2),
+    t = new THREE.Vector3(...middle);
+  sun.position
+    .set(-0.6, 1.1, 0.5)
+    .multiplyScalar(size * 2)
+    .add(t);
+  sun.target.position.copy(t);
+  sun.castShadow = true;
+  Object.assign(sun.shadow, { radius: 3, bias: -0.0005, normalBias: (0.02 * size) / 12 });
+  sun.shadow.mapSize.set(map, map);
+  const c = sun.shadow.camera;
+  c.left = c.bottom = -size;
+  c.right = c.top = size;
+  c.near = size * 0.2;
+  c.far = size * 5;
+  scene.add(sun, sun.target);
+  return sun;
 }

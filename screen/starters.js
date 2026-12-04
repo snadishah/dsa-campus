@@ -9,7 +9,10 @@ struct Node {
 };
 `;
 export const STARTERS = [
-  { name: 'Swap with pointers', about: 'Two variables and their addresses', code: `#include <iostream>
+  {
+    name: 'Swap with pointers',
+    about: 'Two variables and their addresses',
+    code: `#include <iostream>
 using namespace std;
 
 void swapValues(int* a, int* b) {
@@ -25,8 +28,12 @@ int main() {
     cout << x << " " << y << endl;
     return 0;
 }
-` },
-  { name: 'A linked list', about: 'Build one and walk along it', code: `${NODE}
+`,
+  },
+  {
+    name: 'A linked list',
+    about: 'Build one and walk along it',
+    code: `${NODE}
 int main() {
     Node* head = nullptr;
     for (int i = 5; i >= 1; i--) {
@@ -39,8 +46,12 @@ int main() {
     }
     return 0;
 }
-` },
-  { name: 'A memory leak', about: 'A sign that nobody can find again', code: `${NODE}
+`,
+  },
+  {
+    name: 'A memory leak',
+    about: 'A sign that nobody can find again',
+    code: `${NODE}
 int main() {
     Node* head = new Node(1);
     head->next = new Node(2);
@@ -48,8 +59,12 @@ int main() {
     head = head->next;
     return 0;
 }
-` },
-  { name: 'A dangling pointer', about: 'Using memory after delete', code: `${NODE}
+`,
+  },
+  {
+    name: 'A dangling pointer',
+    about: 'Using memory after delete',
+    code: `${NODE}
 int main() {
     Node* a = new Node(7);
     Node* b = a;
@@ -57,8 +72,12 @@ int main() {
     cout << b->data << endl;
     return 0;
 }
-` },
-  { name: 'A small tree', about: 'Insert numbers and print them in order', code: `#include <iostream>
+`,
+  },
+  {
+    name: 'A small tree',
+    about: 'Insert numbers and print them in order',
+    code: `#include <iostream>
 using namespace std;
 
 struct Node {
@@ -98,5 +117,6 @@ int main() {
     print(root);
     return 0;
 }
-` },
+`,
+  },
 ];
