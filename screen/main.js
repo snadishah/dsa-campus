@@ -354,8 +354,8 @@ class App {
     t.hidden = tabs.length < 2;
     for (const [to, n, on] of tabs) t.append(button(on ? 'on' : '', n, () => this.go(to)));
     if (keep) {
-      this.layout();
       if (this.fresh) this.showFresh(this.player.step.picture);
+      this.layout();
       this.player.draw();
       this.fly(fly);
       return;

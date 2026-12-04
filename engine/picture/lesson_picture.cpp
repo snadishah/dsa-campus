@@ -186,10 +186,14 @@ private:
             double x0 = -(len - 1) * STEP / 2;
             title(array, x0 - 0.8, 0);
             for (int i = 0; i < len; i++) { Item& t = pic.add(text("tile", i), "cell", x0 + i * STEP, 0); t.sub = text(i); t.look = look(a->addr + i); }
-            for (int i = 0; i < len; i++) if (int v = num(a->addr + i)) pic.add(who(text(v)), "value", x0 + i * STEP, 0, text(v)).look = look(a->addr + i);
+            bool counts = rear == "count";              // a queue that counts leaves the old value where it was
+            for (int i = 0; i < len; i++) if (int v = num(a->addr + i)) {
+                bool old = counts && (i - num(f->addr) + len) % len >= num(r->addr);
+                pic.add(who(text(v)), "value", x0 + i * STEP, 0, text(v)).look = look(a->addr + i, old ? "off" : "");
+            }
             Link& l = pic.join("wrap", x0 + (len - 1) * STEP, 0, x0, 0);
             l.bend = 1.5; l.look = "off"; l.text = "after the last place comes place 0";
-            for (const Global* g : {f, r}) if (num(g->addr) >= 0) pic.sign(names.of(g->name), x0 + num(g->addr) * STEP, 0);
+            for (const Global* g : {f, r}) if (num(g->addr) >= 0 && !(counts && g == r)) pic.sign(names.of(g->name), x0 + num(g->addr) * STEP, 0);
             if (const Var* v = var("value")) if (cell(v->addr).kind != 'u' && !seen.has(value(v->type, v->addr))) {
                 pic.add(who(value(v->type, v->addr)), "value", 0, 2.9, value(v->type, v->addr)).look = "aside";
                 pic.sign("value", 0, 2.9);
@@ -375,9 +379,10 @@ private:
             static const char* const LISTS[] = {"dist", "parent", "done", "visited", "waiting", "leader", nullptr};
             double x0 = -(n - 1) * STEP / 2;
             below = 4.9;
-            bool head = false;
+            bool head = false, kruskal = false;         // Prim and Kruskal use different lists
+            for (const Call& c : vm.calls) if (c.parent < 0 && c.from <= vm.at) kruskal = c.label.find("kruskal") == 0;
             for (int k = 0; LISTS[k]; k++) {
-                if (list(LISTS[k], 0) < 0) continue;
+                if (list(LISTS[k], 0) < 0 || (global("leader") && kruskal != (Str(LISTS[k]) == "leader"))) continue;
                 if (!head) { head = true; title("node", x0 - 0.8, below); for (int i = 0; i < n; i++) pic.add(text("head", i), "small", x0 + i * STEP, below, text(i)).look = "head"; below += 0.66; }
                 const Type* t = global(LISTS[k])->type->elem;
                 title(LISTS[k], x0 - 0.8, below);
@@ -393,12 +398,18 @@ private:
         for (const char* name : {"u", "v", "start"}) if (const Var* q = var(name)) if (cell(q->addr).kind == 'i' && num(q->addr) >= 0 && num(q->addr) < n) pic.sign(name, x[num(q->addr)], z[num(q->addr)] + pick(1, 0));
         const Global* order = global("order");
         if (order && directed) {
-            int many = 0;
-            for (int i = 0; i < n; i++) if (cell(order->addr + i).kind == 'i' && num(list("done", num(order->addr + i))) > 0) many++; else break;
+            int many = 0;                               // the rest of the list is still empty: it would name node 0 again
+            HashMap<int, int> was;
+            for (int i = 0; i < n; i++) {
+                int at = order->addr + i, c = cell(at).kind == 'i' ? num(at) : -1;
+                if (c < 0 || c >= n || was.has(c) || num(list("done", c)) <= 0) break;
+                was[c] = 1;
+                many++;
+            }
             for (int i = 0; i < many; i++) {
                 int c = num(order->addr + i);
                 Item& it = pic.add(text("order", i), "cell", (i - (n - 1) / 2.0) * pick(1.9, STEP), below, !flat && c < lesson.labels.size() ? lesson.labels[c] : text(c));
-                it.sub = text(i + 1);
+                it.sub = text(flat ? i : i + 1);
             }
             if (many) title("order", -(n - 1) / 2.0 * pick(1.9, STEP) - pick(1.9, 0.8), below);
             if (many && flat) below += 2;
@@ -596,13 +607,14 @@ private:
         while (b >= 0 && !placed[b]) {
             int row = i / ROW, col = i % ROW;
             if (row % 2) col = ROW - 1 - col;           // the trail turns around at the end of a row
-            put(b, (col - 3) * 2.15, z + row * pick(2.3, 2) + (flat ? 0 : i % 2 ? 0.42 : -0.2));
             const StructDef* d = defOf(b);
             Shape s = d ? shapeOf(d) : Shape();
+            const double far = flat && s.prev ? 2.7 : 2.15;
+            put(b, (col - 3) * far, z + row * pick(2.3, 2) + (flat ? 0 : i % 2 ? 0.42 : -0.2));
             if (!s.next) break;
             int next = vm.mem.blocks[b].addr + s.next->offset;
             if (flat && cell(next).kind == 'p' && cell(next).i == 0 && col != (row % 2 ? 0 : ROW - 1)) {
-                double to = bx[b] + (row % 2 ? -1.75 : 1.75);
+                double to = bx[b] + (row % 2 ? -1 : 1) * (s.prev ? 2 : 1.75);
                 pic.add(text("null", b), "null", to, bz[b], "null").look = look(next);
                 pic.join(text("end", b), bx[b], bz[b], to, bz[b]).look = look(next);
             }

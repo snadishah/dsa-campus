@@ -247,6 +247,7 @@ export class Player {
         : 0;
     if (lost)
       t += ` **${lost}** ${lost > 1 ? 'things' : 'thing'} made with \`new\` ${lost > 1 ? 'were' : 'was'} never deleted. That is a **memory leak**.`;
+    if (this.app.task) t = this.app.task.lines(t);
     rich(t, this.text);
     this.line.classList.toggle('bad', !!(wrong || this.bad || (this.problem && !this.busy && !T)));
     this.numbers();

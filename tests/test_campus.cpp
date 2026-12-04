@@ -30,6 +30,16 @@ static bool goodPicture(const Picture& p, const char* where) {      // every id 
     return true;
 }
 
+// in the diagram no two things of the same kind lie on each other
+static bool apart(const Picture& p, const char* where) {
+    for (int a = 0; a < p.items.size(); a++) for (int b = 0; b < a; b++) {
+        const Item &i = p.items[a], &j = p.items[b];
+        double wide = i.kind == "box" ? 1.7 : i.kind == "box2" ? 2.1 : i.kind == "node" ? 0.84 : i.kind == "cell" || i.kind == "slot" ? 1.04 : 0;
+        if (wide > 0 && i.kind == j.kind && std::fabs(i.x - j.x) < wide - 0.02 && std::fabs(i.z - j.z) < 0.8) { printf("  %s: %s lies on %s (%g %g, %g %g)\n", where, i.id.c(), j.id.c(), i.x, i.z, j.x, j.z); return false; }
+    }
+    return true;
+}
+
 void testCampus() {
     printf("campus\n");
     Campus c(dataFile("campus"), dataFile("places"));
@@ -84,7 +94,11 @@ void testTours() {
         if (!ok) printf("  %s: %s line %d: %s\n", id.c(), call.c(), vm->problem.line, vm->problem.text.c());
         CHECK(ok && bar > 0);
         int step = (vm->steps.size() - from) / 60 + 1;
-        for (int i = from; i < vm->steps.size(); i += step) { vm->seek(i); CHECK(goodPicture(lessonPicture(*vm, lesson), id.c())); }
+        for (int i = from; i < vm->steps.size(); i += step) {
+            vm->seek(i);
+            Picture flat = lessonPicture(*vm, lesson, true);
+            CHECK(goodPicture(lessonPicture(*vm, lesson), id.c()) && goodPicture(flat, id.c()) && apart(flat, id.c()));
+        }
         vm->seek(vm->steps.size() - 1);
     }
     CHECK(steps > 90);

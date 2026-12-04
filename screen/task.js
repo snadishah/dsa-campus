@@ -93,8 +93,8 @@ export class Task {
     p.draw();
   }
   // the engine counts the hidden lines too
-  why() {
-    return this.verdict.why.replace(/(line )(\d+)/gi, (_, w, n) => w + this.lineOf(+n));
+  lines(text) {
+    return text.replace(/(line )(\d+)/gi, (_, w, n) => w + this.lineOf(+n));
   }
   // what the bar says at the step of the mistake
   wrong(at) {
@@ -164,20 +164,16 @@ export class Task {
       );
     }
     if (v.problem && !v.calls.length)
-      return part(
-        'wrong',
-        'It does not compile yet',
-        rich(`Line ${this.lineOf(v.problem.line)}: ${v.problem.text}`, el('p')),
-      );
+      return part('wrong', 'It does not compile yet', el('p', '', 'Look at the red line in your code.'));
     const row = (name, value) => (value ? [el('dt', '', name), el('dd', '', value)] : []);
-    return part('wrong', 'This example goes wrong', [
+    return part('wrong', 'This goes wrong', [
       el('pre', '', v.calls.map(c => c + ';').join('\n')),
       el('dl', '', [
         ...row('Before the last line', v.before),
         ...row('Right result', v.should),
         ...row('Your result', v.is),
       ]),
-      rich(this.why(), el('p')),
+      rich(this.lines(v.why), el('p')),
       el('p', 'about', 'The diagram stands at this step. Use the arrows to go back and see how it came to this.'),
     ]);
   }

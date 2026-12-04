@@ -1,6 +1,6 @@
 //@ name Insert into a heap
 //@ topic heap
-//@ level 2
+//@ level 3
 //@ about Write `insert` for a max heap. Put `value` at the end of the array, and let it rise while it is bigger than its parent.
 //@ hint The parent of place `i` is `(i - 1) / 2`. Stop at place 0.
 //@ view heap a n

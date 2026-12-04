@@ -3,7 +3,7 @@
 //@ level 2
 //@ about Write `enqueue` and `dequeue`. The boxes must be used again: after box 4 comes box 0. `enqueue` on a full queue returns false. `dequeue` on an empty queue returns -1.
 //@ hint `count` tells how many are inside. The next free box is `(front + count) % SIZE`.
-//@ view boxes q SIZE
+//@ view ring q front count
 //@ watch count
 //@ tries 26
 //@ try enqueue(?)

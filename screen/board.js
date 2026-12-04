@@ -56,7 +56,7 @@ const DRAW = {
   },
   node: (i, g) => {
     g.append(svg('circle', { r: 21 }), write(i.text || '', 0, 0, 't', fit(i.text, 34, 18)));
-    if (i.sub) g.append(write(i.sub, 27, 5, 'sub', 13, 'start'));
+    if (i.sub) g.append(i.leaf ? write(i.sub, 0, 32, 'sub', 13) : write(i.sub, 27, 5, 'sub', 13, 'start'));
   },
   box: (i, g) => {
     g.append(
@@ -141,11 +141,14 @@ export class Board {
     for (const i of p.items) if (i.kind === 'bar') this.most = Math.max(this.most, i.size || 1);
     const things = new Map(),
       at = new Map();
+    // below the end of a tree is room for a small text, next to it often not
+    const upper = new Set(p.links.map(l => (l.az < l.bz ? [l.ax, l.az] : [l.bx, l.bz]).map(v => v.toFixed(2)).join()));
     for (const i of p.items) {
+      i.leaf = i.kind === 'node' && i.sub && !upper.has([i.x, i.z].map(v => v.toFixed(2)).join());
       const id = i.id,
         x = i.x * U,
         y = i.z * U,
-        key = [i.kind, i.text, i.sub, i.look, i.size, this.most].join('|');
+        key = [i.kind, i.text, i.sub, i.look, i.size, i.leaf, this.most].join('|');
       let t = this.things.get(id);
       if (!t || t.kind !== i.kind) {
         if (t) t.g.remove();
@@ -162,10 +165,10 @@ export class Board {
       }
       t.to = { x, y, o: i.look === 'off' ? 0.42 : 1 };
       t.half = i.kind === 'disk' ? [22 + (i.size || 1) * 12, 13] : SIZE[i.kind] || SIZE.cell;
-      t.low = i.sub && ['cell', 'box', 'box2', 'peg'].includes(i.kind) ? 20 : 0;
+      t.low = i.sub && (i.leaf || ['cell', 'box', 'box2', 'peg'].includes(i.kind)) ? 20 : 0;
       t.high = i.kind === 'bar' ? 177 : i.kind === 'peg' ? (i.size || 4) * 28 + 22 : 0;
       t.wide = i.kind === 'name' ? i.text.length * 9.6 : i.kind === 'slot' ? 18 : 0;
-      t.after = i.kind === 'node' && i.sub ? i.sub.length * 7 + 8 : 0;
+      t.after = i.kind === 'node' && i.sub && !i.leaf ? i.sub.length * 8 + 13 : 0;
       t.flip = false;
       things.set(id, t);
       const spot = `${x.toFixed(0)},${y.toFixed(0)}`;
@@ -204,7 +207,6 @@ export class Board {
         a.flip = true;
       links.set(l.id, q);
     }
-    for (const [id, t] of this.things) if (!things.has(id)) this.leave(t.g, t.o);
     for (const [id, q] of this.links)
       if (!links.has(id)) {
         q.path.remove();
@@ -212,6 +214,7 @@ export class Board {
       }
     this.links = links;
     this.places(p, things, at, links);
+    for (const [id, t] of this.things) if (!things.has(id)) this.leave(t.g, t.o);
     this.things = things;
     this.measure(things);
     this.start(secs);
@@ -255,7 +258,7 @@ export class Board {
         up = [x, y - half[1] - 9 - h / 2 - (a?.kind === 'bar' ? a.high : 0), 'down'],
         down = [x, y + half[1] + (a?.low || 0) + 9 + h / 2, 'up'],
         right = [x + half[0] + (a?.after || 0) + 9 + w / 2, y, 'left'],
-        left = [x - half[0] - 9 - w / 2, y, 'right'],
+        left = [x - half[0] - (a?.kind === 'slot' ? 22 : 0) - 9 - w / 2, y, 'right'],
         corner = (dx, dy) => [x + dx * (half[0] * 0.8 + w / 2 + 3), y + dy * (half[1] + h / 2 + 3), ''],
         round = a?.kind === 'node',
         list =
@@ -418,8 +421,11 @@ export class Board {
   values(step) {
     const frame = step.frames?.[0],
       plain = v => !/[*&[]/.test(v.type) && v.value !== '' && !/^(\{|\[)/.test(v.value) && v.value.length < 14,
-      list = [...(frame ? frame.vars.filter(plain).reverse() : []), ...step.globals.filter(plain)].slice(0, 9);
+      all = [...(frame ? frame.vars.filter(plain).reverse() : []), ...step.globals.filter(plain)],
+      list = all.filter(v => all.length < 6 || !/^[A-Z_]+$/.test(v.name)); // the fixed ones go first when there are many
     this.vars.replaceChildren(...list.map(v => el('span', v.look || '', [el('i', '', `${v.name} =`), ` ${v.value}`])));
+    while (this.vars.scrollWidth > this.vars.clientWidth + 1 && this.vars.childElementCount > 1)
+      this.vars.lastChild.remove();
   }
   // where a thing is on the screen
   where(id) {

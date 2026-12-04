@@ -1,6 +1,6 @@
 //@ name Turn a list around
 //@ topic singly
-//@ level 2
+//@ level 3
 //@ about Write `reverse`. The last node becomes the first, and every arrow points the other way. Do not make new nodes.
 //@ hint You need three pointers: `prev`, `cur` and `after`. Save `cur->next` before you change it.
 //@ watch head
