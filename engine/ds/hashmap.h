@@ -41,8 +41,6 @@ private:
     }
 
 public:
-    mutable long lookups = 0, hops = 0;             // how hard it has worked (shown in X-ray)
-
     HashMap() { rehash(8); }
     ~HashMap() { clear(); }
     HashMap(const HashMap&) = delete;
@@ -53,11 +51,8 @@ public:
     const Node* bucket(int i) const { return buckets[i]; }
 
     V* find(const K& key) const {
-        lookups++;
-        for (Node* p = buckets[hashOf(key) % buckets.size()]; p; p = p->next) {
-            hops++;
+        for (Node* p = buckets[hashOf(key) % buckets.size()]; p; p = p->next)
             if (p->key == key) return &p->value;
-        }
         return nullptr;
     }
     bool has(const K& key) const { return find(key) != nullptr; }

@@ -44,7 +44,8 @@ export class Player {
   words() {
     if (!this.text) return; const s = this.step, T = this.tour?.t[this.tour.i]; let t = '';
     if (this.asked) t = `What do you think? Is \`${this.asked.ask}\` **true** or **false** now?`; else if (T) t = T.text; else if (this.busy) t = (this.reply || '') + (s.note || `Run \`${this.call}\`.`); else if (this.say) t = this.say; else if (this.problem) t = this.problem.text; else if (this.call) t = this.step.output && this.wrote() ? `\`${this.call}\` is finished. It printed: **${this.wrote()}**` : `\`${this.call}\` is finished. Press a button to run more.`; else t = this.lesson.id === 'lab' ? 'Write your own C++ on the right and press **Run my code**. Everything that you make with pointers is drawn here.' : this.lesson.about;
-    if (!this.busy) this.saidOnce = true; rich(t, this.text); this.line.classList.toggle('bad', !!(this.bad || (this.problem && !this.busy && !T))); this.numbers();
+    const lost = this.lesson.id === 'lab' && this.at === this.to && this.call && !this.problem && !this.asked ? this.step.heap.filter(h => h.lost).length : 0; if (lost) t += ` **${lost}** ${lost > 1 ? 'things' : 'thing'} made with \`new\` ${lost > 1 ? 'were' : 'was'} never deleted. That is a **memory leak**.`;
+    rich(t, this.text); this.line.classList.toggle('bad', !!(this.bad || (this.problem && !this.busy && !T))); this.numbers();
   }
   wrote() { const before = this.before || ''; const o = this.step.output.startsWith(before) ? this.step.output.slice(before.length) : this.step.output; return o.trim().replace(/\s*\n\s*/g, ', ').slice(0, 120); }
   numbers() { if (this.count) this.count.textContent = this.busy && this.to > this.from ? `step ${this.at - this.from} of ${this.to - this.from}` : ''; }
@@ -59,7 +60,8 @@ export class Player {
     const left = [], right = [], tour = this.app.tours[this.lesson.id], level = this.app.levelOf(this.lesson.id); if (this.to > this.from) left.push(button('icon', icon('again'), () => { this.seek(this.from); this.busy = true; this.jump(this.from); }, 'See it again, step by step'));
     if (tour) right.push(button('plain' + (saved.tours[this.lesson.id] ? '' : ' on'), 'Guide me', () => this.guide())); if (level != null) right.push(button('plain', 'Play the game', () => this.app.go(`play/${level}`)));
     const ops = this.lesson.ops.map(o => this.op(o)), more = button('plain', ['More', icon('down')], e => this.more(e.currentTarget, hidden)), hidden = []; add(r, [...left, ...ops, more, el('span', 'push'), right.length ? el('span', 'gap') : null, ...right]);
-    for (let k = ops.length - 1; k > 0 && r.scrollWidth > r.clientWidth; k--) { ops[k].remove(); hidden.unshift(ops[k]); }
+    const over = () => r.lastElementChild.getBoundingClientRect().right > r.getBoundingClientRect().right - 11;
+    for (let k = ops.length - 1; k > 0 && over(); k--) { ops[k].remove(); hidden.unshift(ops[k]); }
   }
   more(from, hidden) { this.app.pop(from, [el('div', 'stack', hidden), ...(hidden.length ? [el('div', 'stack')] : []), this.lesson.id !== 'lab' ? button('opt', ['Start again', el('small', '', 'Put everything back as it was')], () => { this.app.closePop(); this.app.lesson(this.lesson.id); }) : null, button('opt', [this.quiz ? 'Stop asking me' : 'Ask me while it runs', el('small', '', 'Guess every decision before the code makes it')], () => { this.app.closePop(); this.quiz = !this.quiz; this.say = this.quiz ? 'Good. Run something, and I will stop at every decision and ask you first.' : ''; this.words(); }), this.lesson.used ? el('div', 'used', [el('b', '', 'Where it is used'), el('span', '', this.lesson.used)]) : null]); }
   // one button: its name, the real call under it and its inputs

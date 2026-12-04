@@ -218,9 +218,9 @@ static const char* gameJson() {
     Json j;
     j.open().put("say", game->say).flag("good", game->good).flag("won", game->won).flag("lost", game->lost).flag("waiting", game->waiting);
     j.put("yours", game->yours()).put("par", game->par).put("mistakes", game->mistakes).put("lives", LIVES).put("stars", game->stars()).put("chosen", chosen);
-    if (level == CHAIN) { const ChainGame& g = *(ChainGame*)game; j.flag("loop", g.foundLoop()); }
+    if (level == TRAIL) { const TrailGame& g = *(TrailGame*)game; j.flag("loop", g.foundLoop()); }
     if (level == SEMESTER) j.put("semester", ((SemesterGame*)game)->semester);
-    if (level == TELEGRAM) j.put("message", ((TelegramGame*)game)->message);
+    if (level == RADIO) j.put("message", ((RadioGame*)game)->message);
     j.name("picture");
     Json p;
     gamePicture(level, *game, chosen).write(p);
@@ -239,18 +239,18 @@ API const char* api_play(int which, int seed) {
 API const char* api_act(int a) {                        // a move by the player
     if (game->won || game->lost || game->waiting) return gameJson();
     switch (level) {
-        case ROLLS: ((RollsGame*)game)->look(a); break;
-        case YARD: if (a == 0) ((YardGame*)game)->park(); else ((YardGame*)game)->leave(); break;
-        case CHAIN: if (a == 5) ((ChainGame*)game)->loop(); else if (a < 5) ((ChainGame*)game)->act((ChainGame::Do)a); break;
-        case COUNTER: ((CounterGame*)game)->take(a); break;
-        case BRANCH: ((BranchGame*)game)->go(a == 1); break;
-        case LEVEL_TREE: if (a >= 1000) { if (chosen >= 0) ((BalanceGame*)game)->rotate(chosen, a == 1001); chosen = -1; } else chosen = chosen == a ? -1 : a; break;
+        case EXAM: ((ExamGame*)game)->look(a); break;
+        case PLATES: if (a == 0) ((PlatesGame*)game)->park(); else ((PlatesGame*)game)->leave(); break;
+        case TRAIL: if (a == 5) ((TrailGame*)game)->loop(); else if (a < 5) ((TrailGame*)game)->act((TrailGame::Do)a); break;
+        case LINES: ((LinesGame*)game)->take(a); break;
+        case BOOKS: ((BooksGame*)game)->go(a == 1); break;
+        case SHELVES: if (a >= 1000) { if (chosen >= 0) ((ShelvesGame*)game)->rotate(chosen, a == 1001); chosen = -1; } else chosen = chosen == a ? -1 : a; break;
         case WARD: ((WardGame*)game)->swapUp(a); break;
-        case LUGGAGE: ((LuggageGame*)game)->pick(a); break;
+        case PARKING: ((ParkingGame*)game)->pick(a); break;
         case SEMESTER: if (a >= 1000) ((SemesterGame*)game)->endSemester(); else ((SemesterGame*)game)->pick(a); break;
         case POWER: if (a >= 1000) ((PowerGame*)game)->switchOn(); else ((PowerGame*)game)->toggle(a); break;
-        case ROAD: ((RoadGame*)game)->settle(a); break;
-        case TELEGRAM: if (chosen < 0) chosen = a; else { int b = chosen; chosen = -1; if (b != a) ((TelegramGame*)game)->join(b, a); } break;
+        case SHUTTLE: ((ShuttleGame*)game)->settle(a); break;
+        case RADIO: if (chosen < 0) chosen = a; else { int b = chosen; chosen = -1; if (b != a) ((RadioGame*)game)->join(b, a); } break;
     }
     return gameJson();
 }

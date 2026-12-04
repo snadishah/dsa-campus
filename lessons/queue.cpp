@@ -19,7 +19,7 @@ bool isEmpty() {
     return front == -1;
 }
 
-//@ op Student joins | value=60 | O(1) | Join at the rear
+//@ op Student joins | value=80 | O(1) | Join at the rear
 void enqueue(int value) {
     if (isFull()) {
         cout << "Queue is full" << endl;
@@ -51,9 +51,10 @@ int dequeue() {
 
 //@ setup
 void setup() {
-    for (int i = 1; i <= 6; i++) {
+    for (int i = 1; i <= 7; i++) {
         enqueue(i * 10);
     }
+    dequeue();
     dequeue();
     dequeue();
 }

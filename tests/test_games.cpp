@@ -39,16 +39,16 @@ void testGames() {
         delete g;
     }
     // and bad play must not win three stars
-    ChainGame c(1);
-    c.act(ChainGame::TURN);
+    TrailGame c(1);
+    c.act(TrailGame::TURN);
     CHECK(c.mistakes == 1 && c.lostNode == 1 && c.next[0] == 1);            // the arrow was put back
-    YardGame y(5);
+    PlatesGame y(5);
     y.leave();
     CHECK(y.mistakes == 1);
-    RollsGame r(9);
+    ExamGame r(9);
     for (int i = 0; i < 15 && !r.waiting && !r.lost; i++) r.look(i);
     CHECK(r.lost || r.moves > 4);
-    TelegramGame t(3);
+    RadioGame t(3);
     while (!t.won) t.join(t.piles.size() - 1, t.piles.size() - 2);
     CHECK(t.stars() < 3);
 }

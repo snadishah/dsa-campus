@@ -10,7 +10,7 @@ const ease = t => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2), mix = (a, b
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 // how much room each kind needs on the floor: half width, half depth, height
 const ROOM = { counter: [1.7, 1.7, 1.8], table: [1.5, 1.4, 0.9], pole: [2, 1.9, 3], lane: [1, 0.8, 1.4], person: [0.6, 0.6, 1.4], grad: [0.6, 0.6, 1.8], plate: [0.9, 0.9, 0.3], stop: [0.9, 0.7, 1.5], house: [0.9, 0.7, 1.5], post: [0.8, 0.7, 1.6], course: [1.3, 0.6, 0.2], patient: [0.7, 0.9, 1.2], car: [0.7, 1, 1], bay: [0.8, 1.3, 0.1], room: [0.7, 1, 1.7], desk: [0.7, 1, 0.9], book: [0.6, 0.6, 1.3], disk: [2, 1, 0.4], pointer: [2, 0.5, 0.3] };
-const VIEW = { stack: [0, 15], plates: [0, 17], hanoi: [0, 20], sorting: [0, 24], ground: [0, 30], queue: [0, 40], array: [0, 36], search: [0, 40], exam: [0, 50], squares: [0, 62], gamesquares: [0, 62] };
+const VIEW = { stack: [0, 15], plates: [0, 17], hanoi: [0, 20], sorting: [0, 33], ground: [0, 30], queue: [0, 40], array: [0, 36], search: [0, 40], exam: [0, 50], squares: [0, 62], gamesquares: [0, 62] };
 const ROADS = { '': '#5b6f88', now: '#ffb400', set: '#ff8420', done: '#2f9e64', bad: '#d0392b', off: '#aab5c1', ghost: '#8fa0b3' };
 const paint = {}, road = look => (paint[look] ||= new THREE.MeshBasicMaterial({ color: ROADS[look] || ROADS[''], side: THREE.DoubleSide, transparent: true, opacity: look === 'ghost' ? 0.45 : 1, toneMapped: false }));
 const DISC = new THREE.CircleGeometry(0.62, 40).rotateX(-Math.PI / 2), SQUARE = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), HIT = new THREE.BoxGeometry(1, 1, 1), NOTHING = new THREE.MeshBasicMaterial({ visible: false });
@@ -75,7 +75,7 @@ export class FloorView {
     if (t.body.card) t.body.card.material = LOOK[look] || LOOK[''];
     if (!flat) { const on = RING[look] && !d.side; if (on) { if (!t.ring) { const u = UNDER[i.kind]; t.ring = new THREE.Mesh(u ? SQUARE : DISC, RING[look]); if (u) t.ring.scale.set(u[0], 1, u[1]); t.ring.position.y = i.kind === 'spot' || i.kind === 'room' || i.kind === 'bay' ? 0.062 : 0.07; t.g.add(t.ring); } t.ring.material = RING[look]; } if (t.ring) t.ring.visible = !!on; }
     const words = i.text || (d.number == null && d.board == null && i.sub), up = d.number != null || d.board != null;
-    if (words) { const c = `v ${i.kind}${flat ? ' flat' : d.arrow ? '' : ' chip'}${look ? ' ' + look : ''}`; if (!t.tag) { t.tag = el('div'); this.stage?.tags.append(t.tag); } t.tag.className = d.arrow ? 'var under' : c; t.tag.textContent = ''; if (i.text) t.tag.append(el('b', '', i.text)); if (i.sub && !up) t.tag.append(el('small', '', i.sub)); t.w = 0; } else if (t.tag) { t.tag.remove(); t.tag = null; }
+    if (words) { const c = `v k-${i.kind}${flat ? ' flat' : d.arrow ? '' : ' chip'}${look ? ' ' + look : ''}`; if (!t.tag) { t.tag = el('div'); this.stage?.tags.append(t.tag); } t.tag.className = d.arrow ? 'var under' : c; t.tag.textContent = ''; if (i.text) t.tag.append(el('b', '', i.text)); if (i.sub && !up) t.tag.append(el('small', '', i.sub)); t.w = 0; } else if (t.tag) { t.tag.remove(); t.tag = null; }
     if (up && i.sub) { if (!t.num) { t.num = el('div', 'v num' + (d.board || d.light ? ' light' : '')); this.stage?.tags.append(t.num); } t.num.textContent = i.sub; t.n = 0; } else if (t.num) { t.num.remove(); t.num = null; }
     this.unpick(t); if (i.act != null && i.act >= 0) { const r = ROOM[i.kind] || [0.6, 0.55, 0.4]; t.box = new THREE.Mesh(HIT, NOTHING); t.box.scale.set(r[0] * 1.9, r[2], r[1] * 1.9); t.box.position.y = r[2] / 2 + (d.lift || 0); t.box.userData = { click: () => this.app.act(i.act), thing: t }; t.g.add(t.box); this.picks.push(t.box); } if (t.tag && i.act >= 0 && i.act != null) { t.tag.classList.add('click'); t.tag.onclick = () => this.app.act(i.act); }
   }
@@ -108,7 +108,7 @@ export class FloorView {
       if (t.gone) { t.born -= dt / Math.min(0.35, t.secs); if (t.born <= 0) { this.drop(t, this.things, id); continue; } } else if (t.born < 1) t.born = Math.min(1, t.born + dt / Math.min(0.35, t.secs)); if (t.t < 1) { t.t = Math.min(1, t.t + dt / t.secs); t.pos = this.path(t); }
       const s = 0.2 + 0.8 * ease(Math.max(0, t.born)); t.g.position.set(t.pos[0], t.pos[1] + (1 - s) * 0.6, t.pos[2]); t.g.scale.setScalar(s * (this.hot === t ? 1.05 : 1));
       if (t.ring) t.ring.position.y = t.ring.position.y; if (t.i.kind === 'grad') { t.k += (this.height(t.i) - t.k) * Math.min(1, dt * 8); t.body.scale.y = t.k; }
-      if (t.tag) { if (!t.w) { t.w = t.tag.offsetWidth; t.h = t.tag.offsetHeight; } const d = t.d, [x, y, z] = t.pos; let q, dx = 0, dy = 0; if (d.flat != null) q = S.project(x, y + d.flat, z); else if (d.side) { const r = d.side === true ? 0.55 + t.i.size * 0.26 : d.side; q = S.project(x + r, y + 0.2, z); dx = r < 0 ? -t.w / 2 : t.w / 2 + 6; if (d.side === true) { q = S.project(x, y + 0.2, z + r); dx = 0; } } else { q = S.project(x, y + (t.i.kind === 'grad' ? d.top * t.k : d.top), z); dy = -t.h / 2 + 2; } put(t.tag, q, t.w, t.h, dx, dy); boxes.push({ x: q.x + dx, y: q.y + dy, w: t.w, h: t.h }); t.tag.style.opacity = t.born < 1 ? Math.max(0, t.born) : ''; }
+      if (t.tag) { if (!t.w) { t.w = t.tag.offsetWidth; t.h = t.tag.offsetHeight; } const d = t.d, [x, y, z] = t.pos; let q, dx = 0, dy = 0; if (d.flat != null) q = S.project(x, y + d.flat, z); else if (d.side) { const r = d.side === true ? 0.55 + (t.i.size || 1) * 0.26 : d.side; q = S.project(x + r, y + 0.2, z); dx = r < 0 ? -t.w / 2 : t.w / 2 + 6; if (d.side === true) { q = S.project(x, y + 0.2, z + r); dx = 0; } } else { q = S.project(x, y + (t.i.kind === 'grad' ? d.top * t.k : d.top), z); dy = -t.h / 2 + 2; } put(t.tag, q, t.w, t.h, dx, dy); boxes.push({ x: q.x + dx, y: q.y + dy, w: t.w, h: t.h }); t.tag.style.opacity = t.born < 1 ? Math.max(0, t.born) : ''; }
       if (t.num) { if (!t.n) { t.n = t.num.offsetWidth; t.m = t.num.offsetHeight; } const d = t.d; put(t.num, d.board ? S.project(t.pos[0], d.board, t.pos[2]) : S.project(t.pos[0], 0.03, t.pos[2] + d.number), t.n, t.m, 0, d.board ? 0 : 4); }
     }
     for (const q of this.links.values()) { const busy = q.t < 1 || q.grow < 1 || q.fresh; if (q.t < 1) { q.t = Math.min(1, q.t + dt / q.secs); const k = ease(q.t); q.now = q.to.map((v, j) => mix(q.from[j], v, k)); } if (q.grow < 1) q.grow = Math.min(1, q.grow + dt / 0.35); if (busy) { q.fresh = false; this.ribbon(q); } if (q.tag) {
@@ -118,6 +118,12 @@ export class FloorView {
         put(q.tag, p, q.w, q.h, 0, 0);
       }
     }
-    for (const q of this.signs.values()) { const k = Math.min(1, dt * 11); q.x += (q.s.x - q.x) * k; q.z += (q.s.z - q.z) * k; if (!q.w) { q.w = q.tag.offsetWidth; q.h = q.tag.offsetHeight; } put(q.tag, S.project(q.x, 0.03, q.z), q.w, q.h, 0, 12 + q.s.slot * 28); }
+    for (const q of this.signs.values()) {
+      const k = Math.min(1, dt * 11); q.x += (q.s.x - q.x) * k; q.z += (q.s.z - q.z) * k; if (!q.w) { q.w = q.tag.offsetWidth; q.h = q.tag.offsetHeight; }
+      // under the thing, or beside it when a name is in the way
+      const under = S.project(q.x, 0.03, q.z), mid = S.project(q.x, 0.25, q.z - 0.95), free = p => !boxes.some(r => Math.abs(p.x - r.x) < (q.w + r.w) / 2 && Math.abs(p.y - r.y) < (q.h + r.h) / 2);
+      const ways = [{ x: under.x, y: under.y + 12 + q.s.slot * 28 }, { x: mid.x + 34 + q.w / 2, y: mid.y }, { x: mid.x - 34 - q.w / 2, y: mid.y }, { x: under.x, y: under.y + 40 + q.s.slot * 28 }], n = Math.max(0, ways.findIndex(free)), p = ways[n];
+      q.tag.classList.toggle('under', n > 0 || q.s.slot > 0); put(q.tag, p, q.w, q.h, 0, 0); boxes.push({ x: p.x, y: p.y, w: q.w, h: q.h });
+    }
   }
 }

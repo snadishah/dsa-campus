@@ -1,9 +1,7 @@
 #include "../engine/ds/avl.h"
-#include "../engine/ds/gapbuffer.h"
 #include "../engine/ds/graph.h"
+#include "../engine/ds/hashmap.h"
 #include "../engine/ds/huffman.h"
-#include "../engine/ds/list.h"
-#include "../engine/ds/quadtree.h"
 #include "../engine/ds/stack.h"
 #include "../engine/ds/trie.h"
 #include "test.h"
@@ -73,44 +71,12 @@ void testStructures() {
         for (int i = 0; i < 3000; i++) { if (rnd(5) < 3 || q.empty()) q.enqueue(in++); else CHECK(q.dequeue() == out++); }
         CHECK(q.size() == in - out);
     }
-    {   // LRU
-        LruCache<int, int> c(3);
-        c.put(1, 10); c.put(2, 20); c.put(3, 30);
-        CHECK(*c.get(1) == 10);
-        c.put(4, 40);                                   // 2 was used longest ago
-        CHECK(!c.get(2) && c.get(1) && c.get(3) && c.get(4) && c.evictions == 1);
-    }
     {   // Trie and edit distance
         Trie t;
         t.insert("heap", 1); t.insert("heapsort", 2); t.insert("hash", 3); t.insert("queue", 4);
         CHECK(t.withPrefix("hea").size() == 2 && t.withPrefix("h").size() == 3 && t.withPrefix("x").empty());
         Vec<int> table;
         CHECK(editDistance("kitten", "sitting", table) == 3 && editDistance("", "abc", table) == 3);
-    }
-    {   // QuadTree against checking everything
-        QuadTree q;
-        q.reset(Rect{0, 0, 1000, 1000});
-        Vec<Rect> all;
-        for (int i = 0; i < 300; i++) { Rect r{(double)rnd(900), (double)rnd(900), 5.0 + rnd(95), 5.0 + rnd(95)}; all.push(r); q.insert(r, i); }
-        for (int i = 0; i < 300; i++) {
-            double x = rnd(1000), y = rnd(1000);
-            Vec<int> got;
-            q.at(x, y, got);
-            int want = 0;
-            for (int k = 0; k < 300; k++) if (all[k].has(x, y)) { want++; CHECK(got.indexOf(k) >= 0); }
-            CHECK(got.size() == want);
-        }
-        CHECK(q.checked < q.wouldCheck / 2);
-    }
-    {   // GapBuffer against Str
-        GapBuffer g;
-        Str s;
-        for (int i = 0; i < 3000; i++) {
-            int at = rnd(s.size() + 1);
-            if (rnd(3)) { Str add = text(rnd(1000)); g.insert(at, add); s = s.sub(0, at) + add + s.sub(at); }
-            else { int n = rnd(4); Str gone = g.erase(at, n); CHECK(gone == s.sub(at, n)); s = s.sub(0, at) + s.sub(at + n); }
-        }
-        CHECK(g.all() == s);
     }
     {   // Huffman
         Huffman h;

@@ -1,4 +1,4 @@
-// huffman.h - squeezes the save file and share links.
+// huffman.h - the shortest code for a text. The radio level checks your bits with it.
 //
 // Letters used often get short codes, rare letters get long ones. Build it by
 // always joining the two lightest trees, taken from a min-heap.

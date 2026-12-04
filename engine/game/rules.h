@@ -10,7 +10,7 @@
 #include "../ds/stack.h"
 #include "../ds/str.h"
 
-enum LevelId { ROLLS, YARD, CHAIN, COUNTER, BRANCH, LEVEL_TREE, WARD, LUGGAGE, SEMESTER, POWER, ROAD, TELEGRAM, LEVELS };
+enum LevelId { EXAM, PLATES, TRAIL, LINES, BOOKS, SHELVES, WARD, PARKING, SEMESTER, POWER, SHUTTLE, RADIO, LEVELS };
 
 struct LevelInfo {
     const char *name, *structure, *lesson, *goal;       // goal: one sentence, what to do
@@ -55,12 +55,12 @@ protected:
 };
 
 // 1. Binary search: find one exam paper among many sorted ones.
-struct RollsGame : Game {
+struct ExamGame : Game {
     int round = 0, target = 0, lo = 0, hi = 0, looks = 0, best = 0;
     Vec<int> length;
     Vec<char> open;
     Dice dice;
-    explicit RollsGame(unsigned seed);
+    explicit ExamGame(unsigned seed);
     void deal();
     void proceed() override;
     void play() override;
@@ -69,23 +69,23 @@ struct RollsGame : Game {
 };
 
 // 2. Stack: plates must go out in order, with only one pile to keep them on.
-struct YardGame : Game {
-    Vec<int> coming, siding, gone;                      // coming: next wagon is at the end
-    explicit YardGame(unsigned seed);
+struct PlatesGame : Game {
+    Vec<int> coming, pile, gone;                      // coming: the next plate is at the end
+    explicit PlatesGame(unsigned seed);
     void park();
     void play() override;
     void leave();
 };
 
 // 3. Linked list: turn every arrow around without losing a node.
-struct ChainGame : Game {
+struct TrailGame : Game {
     enum Do { SAVE, TURN, STEP_PREV, STEP_CUR, FINISH };        // next = cur->next, cur->next = prev, prev = cur, cur = next, head = prev
     static const int N = 6;
     int next[N], head = 0, prev = -1, cur = 0, ahead = -1;      // -1 is null, ahead is the variable called next
     bool aheadSet = false;
     Vec<int> history;
     int lostNode = -1;                                          // shown falling off for a moment
-    explicit ChainGame(unsigned seed);
+    explicit TrailGame(unsigned seed);
     void play() override;
     void act(Do what);
     bool foundLoop() const;                                     // the same four lines in the right order, twice
@@ -95,11 +95,11 @@ private:
 };
 
 // 4. Merge: two sorted lines become one.
-struct CounterGame : Game {
+struct LinesGame : Game {
     Vec<Vec<int>> runs;                                 // sorted runs waiting to be merged, first two are active
     Vec<int> out;
     int a = 0, b = 0;                                   // how many were taken from each
-    explicit CounterGame(unsigned seed);
+    explicit LinesGame(unsigned seed);
     void proceed() override;
     void play() override;
     void take(int side);                                // 0 or 1
@@ -108,24 +108,24 @@ private:
 };
 
 // 5. Binary search tree: steer each key to its place.
-struct BranchGame : Game {
+struct BooksGame : Game {
     struct Node { int key, left = -1, right = -1; };
     Vec<Node> tree;
     Vec<int> keys;
     int at = 0, dealt = 0;                              // at: the node the key is standing on
-    explicit BranchGame(unsigned seed);
+    explicit BooksGame(unsigned seed);
     void play() override;
     void go(bool right);
     int key() const { return keys[dealt]; }
 };
 
 // 6. AVL: rotate until the tree is level again.
-struct BalanceGame : Game {
+struct ShelvesGame : Game {
     struct Node { int key; int left = -1, right = -1; };
     Vec<Node> tree;
     Vec<int> keys;
     int root = -1, dealt = 0;
-    explicit BalanceGame(unsigned seed);
+    explicit ShelvesGame(unsigned seed);
     int height(int n) const { if (n < 0) return 0; int l = height(tree[n].left), r = height(tree[n].right); return (l > r ? l : r) + 1; }
     int balance(int n) const { return height(tree[n].left) - height(tree[n].right); }
     bool level() const;
@@ -153,14 +153,14 @@ struct WardGame : Game {
 };
 
 // 8. Hash table with probing: bay = number plate % 11, next free bay if taken.
-struct LuggageGame : Game {
-    static const int SHELVES = 11;
-    int shelf[SHELVES];                                 // 0 = free
-    Vec<int> bags, collect;
-    int dealt = 0, probe = 0;                           // probe: how many shelves were already tried
-    explicit LuggageGame(unsigned seed);
-    bool storing() const { return dealt < bags.size(); }
-    int ticket() const { return storing() ? bags[dealt] : collect[dealt - bags.size()]; }
+struct ParkingGame : Game {
+    static const int BAYS = 11;
+    int bay[BAYS];                                 // 0 = free
+    Vec<int> cars, collect;
+    int dealt = 0, probe = 0;                           // probe: how many bays were already tried
+    explicit ParkingGame(unsigned seed);
+    bool storing() const { return dealt < cars.size(); }
+    int plate() const { return storing() ? cars[dealt] : collect[dealt - cars.size()]; }
     void play() override;
     void pick(int s);
 };
@@ -193,33 +193,33 @@ struct PowerGame : Game {
     void toggle(int edge);
     void play() override;
     void switchOn();
-    bool closesLoop(int edge) const;                    // would this cable join towns that are already joined?
-    int lit() const;                                    // towns joined to town 0
+    bool closesLoop(int edge) const;                    // would this cable join buildings that are already joined?
+    int lit() const;                                    // buildings joined to the first one
     int score() const override { return !won ? 0 : cost == par ? 3 : cost <= par * 1.15 ? 2 : 1; }
 };
 
 // 11. Dijkstra: always finish the nearest stop that is left.
-struct RoadGame : Game {
-    static const char* const CITY[9];
+struct ShuttleGame : Game {
+    static const char* const STOP[9];
     Graph map;
     Vec<Point2> place;
     Vec<int> dist, from;
     Vec<char> done;
     Vec<int> order;
     int target = 8;
-    explicit RoadGame(unsigned seed);
+    explicit ShuttleGame(unsigned seed);
     void play() override;
-    void settle(int city);
+    void settle(int stop);
 };
 
 // 12. Huffman: join the lightest piles until one tree is left.
-struct TelegramGame : Game {
+struct RadioGame : Game {
     struct Node { char letter; int weight, left = -1, right = -1; };
     Str message;
     Vec<Node> nodes;
     Vec<int> piles;                                     // roots that are still separate
     int bits = 0;                                       // cost so far
-    explicit TelegramGame(unsigned seed);
+    explicit RadioGame(unsigned seed);
     void play() override;
     int yours() const override { return bits; }
     void join(int a, int b);                            // positions in piles

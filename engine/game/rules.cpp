@@ -10,23 +10,23 @@ const LevelInfo LEVEL_INFO[LEVELS] = {
     {"Turn the trail around", "Linked list", "singly", "Turn every arrow so that the trail runs backwards. Do not let go of a sign: nothing can find it again.",
      "Save the next sign, turn the arrow, then move both hands forward. Those four lines, repeated, reverse a list of any length.", nullptr, "trail", {-1, -1}},
     {"Two lines become one", "Merge sort", "sorting", "Each line already stands from short to tall. Keep calling the shorter person at the front until there is one line.",
-     "You only ever looked at the two front people. That is why merging n people takes at most n - 1 looks.", nullptr, "ground", {ROLLS, -1}},
+     "You only ever looked at the two front people. That is why merging n people takes at most n - 1 looks.", nullptr, "ground", {EXAM, -1}},
     {"Where does this book go?", "Search tree", "bst", "Every new book starts at the top. Smaller number: go left. Bigger number: go right. Stop at an empty place.",
-     "A book never asks the whole library, only the books on its own path. Searching walks the very same path.", nullptr, "library", {ROLLS, CHAIN}},
+     "A book never asks the whole library, only the books on its own path. Searching walks the very same path.", nullptr, "library", {EXAM, TRAIL}},
     {"Keep the shelves level", "AVL tree", "avl", "A new book makes the tree lean. Choose the leaning book and rotate until everything is level again.",
-     "One or two rotations always repair an AVL tree, so it never grows tall and every search stays quick.", "rotations", "library", {BRANCH, -1}},
+     "One or two rotations always repair an AVL tree, so it never grows tall and every search stays quick.", "rotations", "library", {BOOKS, -1}},
     {"Who is next, doctor?", "Heap", "heap", "Nobody may stand under a less serious patient. Click a patient to swap with the one above.",
-     "Climbing or sinking follows one path, so even with a thousand patients it takes at most 10 swaps.", "swaps", "medical", {BRANCH, YARD}},
+     "Climbing or sinking follows one path, so even with a thousand patients it takes at most 10 swaps.", "swaps", "medical", {BOOKS, PLATES}},
     {"Park the cars", "Hash table", "probing", "The bay is the number plate % 11. If it is taken, use the next free bay to the right, and wrap around.",
-     "You went almost straight to the right bay every time, without looking at all the cars. That is why hashing is O(1) on average.", nullptr, "parking", {CHAIN, -1}},
+     "You went almost straight to the right bay every time, without looking at all the cars. That is why hashing is O(1) on average.", nullptr, "parking", {TRAIL, -1}},
     {"Plan your degree", "Topological sort", "topo", "Take up to 2 courses each semester, but only when the courses they need are finished. Graduate as soon as you can.",
-     "Courses with nothing left to wait for are ready. Taking the ones that the longest chain depends on first saves a semester.", "semesters", "admin", {YARD, -1}},
+     "Courses with nothing left to wait for are ready. Taking the ones that the longest chain depends on first saves a semester.", "semesters", "admin", {PLATES, -1}},
     {"Light up the campus", "Minimum spanning tree", "spanning", "Lay cables so that every building has power, for the lowest total cost.",
      "Cheapest cable first, and skip any that would close a loop. This rule is called Kruskal's algorithm, and it always gives the best answer.", "cost", "energy", {SEMESTER, WARD}},
     {"Drive the shuttle", "Dijkstra", "dijkstra", "Finish the stops one by one, always the nearest one that is left. The numbers show the best time known so far.",
      "The nearest stop that is left can never get a shorter way later, so its number is final. That is the whole idea of Dijkstra.", nullptr, "shuttle", {SEMESTER, WARD}},
     {"Send it in fewer bits", "Huffman coding", "huffman", "Join two piles at a time until one tree is left. Letters deep in the tree cost more bits, so who should be deep?",
-     "Always join the two lightest piles. ZIP files and JPEG pictures use the same idea to become smaller.", "bits", "rimms", {LEVEL_TREE, WARD}},
+     "Always join the two lightest piles. ZIP files and JPEG pictures use the same idea to become smaller.", "bits", "rimms", {SHELVES, WARD}},
 };
 
 const Graph& levelGraph() {
@@ -42,8 +42,8 @@ const Vec<int>& levelOrder() {
 static int logLooks(int n) { int k = 0; while ((1 << k) <= n) k++; return k; }     // the worst case of binary search
 
 // ---------------------------------------------------------------- 1
-RollsGame::RollsGame(unsigned seed) : dice(seed) { deal(); }
-void RollsGame::deal() {
+ExamGame::ExamGame(unsigned seed) : dice(seed) { deal(); }
+void ExamGame::deal() {
     int n = round == 0 ? 15 : 63;
     length.clear();
     open.clear();
@@ -59,8 +59,8 @@ void RollsGame::deal() {
     par += best;
     right(text("Find roll number ", target, "."));
 }
-void RollsGame::proceed() { waiting = false; round = 1; deal(); }
-void RollsGame::look(int i) {
+void ExamGame::proceed() { waiting = false; round = 1; deal(); }
+void ExamGame::look(int i) {
     if (won || lost || waiting || i < 0 || i >= length.size() || open[i]) return;
     open[i] = 1;
     looks++;
@@ -82,7 +82,7 @@ void RollsGame::look(int i) {
 }
 
 // ---------------------------------------------------------------- 2
-YardGame::YardGame(unsigned seed) {
+PlatesGame::PlatesGame(unsigned seed) {
     // Play the yard backwards with random choices: that gives an order that can be solved.
     Dice dice(seed);
     const int n = 9;
@@ -96,41 +96,41 @@ YardGame::YardGame(unsigned seed) {
     par = 2 * n;
     right("Plate 1 must go out first.");
 }
-void YardGame::park() {
+void PlatesGame::park() {
     if (won || lost || waiting || coming.empty()) return;
     int w = coming.back();
-    if (!siding.empty() && siding.back() < w) { wrong(text("Plate ", siding.back(), " would be stuck under ", w, ", and it must go out first.")); return; }
-    siding.push(coming.pop());
+    if (!pile.empty() && pile.back() < w) { wrong(text("Plate ", pile.back(), " would be stuck under ", w, ", and it must go out first.")); return; }
+    pile.push(coming.pop());
     moves++;
     right(text("Plate ", w, " is on top of the pile."));
 }
-void YardGame::leave() {
+void PlatesGame::leave() {
     if (won || lost || waiting) return;
     int want = gone.size() + 1;
-    if (siding.empty()) { wrong("The pile is empty. Popping an empty stack is called underflow."); return; }
-    if (siding.back() != want) { wrong(text("Plate ", siding.back(), " is on top, but ", want, " must go out now.")); return; }
-    gone.push(siding.pop());
+    if (pile.empty()) { wrong("The pile is empty. Popping an empty stack is called underflow."); return; }
+    if (pile.back() != want) { wrong(text("Plate ", pile.back(), " is on top, but ", want, " must go out now.")); return; }
+    gone.push(pile.pop());
     moves++;
     right(text("Plate ", want, " is served."));
     if (gone.size() == 9) won = true;
 }
 
 // ---------------------------------------------------------------- 3
-ChainGame::ChainGame(unsigned) {
+TrailGame::TrailGame(unsigned) {
     for (int i = 0; i < N; i++) next[i] = i + 1 < N ? i + 1 : -1;
     par = 4 * 2 + 1;                                    // find the loop in two rounds, then finish
     right("cur is at the head and prev is null.");
 }
-Vec<char> ChainGame::held() const {                     // which nodes can still be reached from a variable?
+Vec<char> TrailGame::held() const {                     // which nodes can still be reached from a variable?
     Vec<char> seen;
     for (int i = 0; i < N; i++) seen.push(0);
     int start[] = {head, prev, cur, aheadSet ? ahead : -1};
     for (int s : start) for (int n = s; n >= 0 && !seen[n]; n = next[n]) seen[n] = 1;
     return seen;
 }
-void ChainGame::act(Do what) {
+void TrailGame::act(Do what) {
     if (won || lost || waiting) return;
-    ChainGame before = *this;
+    TrailGame before = *this;
     lostNode = -1;
     moves++;
     Str done;
@@ -170,20 +170,20 @@ void ChainGame::act(Do what) {
     for (int i = 0; i < N; i++) if (next[i] != i - 1) turned = false;
     if (turned) { won = true; say = "The whole list runs backwards."; }
 }
-bool ChainGame::foundLoop() const {
+bool TrailGame::foundLoop() const {
     int n = history.size();
     if (n < 8 || cur < 0) return false;
     for (int i = 0; i < 8; i++) if (history[n - 8 + i] != i % 4) return false;
     return true;
 }
-void ChainGame::loop() {
+void TrailGame::loop() {
     if (!foundLoop()) return;
     while (cur >= 0) { int after = next[cur]; next[cur] = prev; prev = cur; cur = after; ahead = after; }
     right("while (cur) repeated your four lines until cur was null. One thing is left: where should head point?");
 }
 
 // ---------------------------------------------------------------- 4
-CounterGame::CounterGame(unsigned seed) {
+LinesGame::LinesGame(unsigned seed) {
     Dice dice(seed);
     AvlMap<int, int> used;                              // all numbers different
     for (int r = 0; r < 4; r++) {
@@ -195,7 +195,7 @@ CounterGame::CounterGame(unsigned seed) {
     }
     right("Who is shorter at the front?");
 }
-void CounterGame::take(int side) {
+void LinesGame::take(int side) {
     if (won || lost || waiting) return;
     const Vec<int>&x = runs[0], &y = runs[1];
     int vx = x[a], vy = y[b], v = side ? vy : vx, other = side ? vx : vy;
@@ -206,7 +206,7 @@ void CounterGame::take(int side) {
     right(text(v, " < ", other, ", so ", v, " goes first."));
     if (a == x.size() || b == y.size()) close();
 }
-void CounterGame::close() {                             // one line is empty: the rest walks over without any looks
+void LinesGame::close() {                             // one line is empty: the rest walks over without any looks
     const Vec<int>&x = runs[0], &y = runs[1];
     int rest = x.size() - a + y.size() - b;
     while (a < x.size()) out.push(x[a++]);
@@ -214,7 +214,7 @@ void CounterGame::close() {                             // one line is empty: th
     waiting = true;
     right(text("One line is empty, so the other ", rest == 1 ? "person just walks over." : "people just walk over."));
 }
-void CounterGame::proceed() {
+void LinesGame::proceed() {
     waiting = false;
     runs.removeAt(0);
     runs.removeAt(0);
@@ -227,7 +227,7 @@ void CounterGame::proceed() {
 }
 
 // ---------------------------------------------------------------- 5
-BranchGame::BranchGame(unsigned seed) {
+BooksGame::BooksGame(unsigned seed) {
     Dice dice(seed);
     AvlMap<int, int> used;
     tree.push(Node{50});
@@ -241,7 +241,7 @@ BranchGame::BranchGame(unsigned seed) {
     }
     right(text("Where does ", key(), " go? Compare it with ", tree[0].key, "."));
 }
-void BranchGame::go(bool toRight) {
+void BooksGame::go(bool toRight) {
     if (won || lost || waiting) return;
     int k = key(), here = tree[at].key;
     if ((k > here) != toRight) { wrong(text(k, k > here ? " is bigger than " : " is smaller than ", here, ", so it goes ", k > here ? "right." : "left.")); return; }
@@ -256,18 +256,18 @@ void BranchGame::go(bool toRight) {
 }
 
 // ---------------------------------------------------------------- 6
-BalanceGame::BalanceGame(unsigned seed) {
+ShelvesGame::ShelvesGame(unsigned seed) {
     static const int PLANS[3][9] = {{30, 20, 10, 40, 50, 45, 60, 5, 7}, {50, 60, 70, 40, 30, 35, 20, 80, 75}, {40, 20, 30, 60, 50, 70, 80, 10, 15}};
     AvlMap<int, int> real;
     for (int k : PLANS[seed % 3]) { keys.push(k); real.put(k, 1); }
     par = (int)real.rotations;
     nextKey();
 }
-bool BalanceGame::level() const {
+bool ShelvesGame::level() const {
     for (int i = 0; i < tree.size(); i++) if (abs(balance(i)) > 1) return false;
     return true;
 }
-void BalanceGame::nextKey() {
+void ShelvesGame::nextKey() {
     if (dealt == keys.size()) { won = true; right(text("All ", keys.size(), " books are in and the tree is level.")); return; }
     int k = keys[dealt++];
     int* link = &root;
@@ -277,7 +277,7 @@ void BalanceGame::nextKey() {
     waiting = level();
     right(waiting ? text(k, " arrives. Still level.") : text(k, " arrives and the tree leans. Click a leaning book, then rotate."));
 }
-void BalanceGame::rotate(int n, bool toRight) {
+void ShelvesGame::rotate(int n, bool toRight) {
     if (won || lost || waiting || n < 0 || n >= tree.size()) return;
     int child = toRight ? tree[n].left : tree[n].right;
     if (child < 0) { good = false; say = text(tree[n].key, " has no ", toRight ? "left" : "right", " child that could take its place."); return; }
@@ -345,42 +345,42 @@ void WardGame::swapUp(int i) {
 }
 
 // ---------------------------------------------------------------- 8
-LuggageGame::LuggageGame(unsigned seed) {
+ParkingGame::ParkingGame(unsigned seed) {
     Dice dice(seed);
-    for (int& s : shelf) s = 0;
+    for (int& s : bay) s = 0;
     AvlMap<int, int> used;
-    auto ticket_ = [&](int wantShelf) { int t; do t = 11 + dice.roll(80); while (used.find(t) || (wantShelf >= 0 && t % SHELVES != wantShelf)); used.put(t, 1); return t; };
-    int crowd = dice.roll(SHELVES);
-    bags.push(ticket_(-1));
-    bags.push(ticket_(crowd));
-    bags.push(ticket_(-1));
-    bags.push(ticket_(crowd));                          // a collision
-    bags.push(ticket_((crowd + 1) % SHELVES));          // pushed along by the collision
-    bags.push(ticket_(-1));
-    bags.push(ticket_(crowd));
-    collect.push(bags[4]);
-    collect.push(bags[0]);
-    collect.push(bags[6]);
-    par = bags.size() + collect.size();
-    right(text("Car ", ticket(), ". What is ", ticket(), " % 11?"));
+    auto newPlate = [&](int wantBay) { int t; do t = 11 + dice.roll(80); while (used.find(t) || (wantBay >= 0 && t % BAYS != wantBay)); used.put(t, 1); return t; };
+    int crowd = dice.roll(BAYS);
+    cars.push(newPlate(-1));
+    cars.push(newPlate(crowd));
+    cars.push(newPlate(-1));
+    cars.push(newPlate(crowd));                          // a collision
+    cars.push(newPlate((crowd + 1) % BAYS));          // pushed along by the collision
+    cars.push(newPlate(-1));
+    cars.push(newPlate(crowd));
+    collect.push(cars[4]);
+    collect.push(cars[0]);
+    collect.push(cars[6]);
+    par = cars.size() + collect.size();
+    right(text("Car ", plate(), ". What is ", plate(), " % 11?"));
 }
-void LuggageGame::pick(int s) {
-    if (won || lost || waiting || s < 0 || s >= SHELVES) return;
-    int t = ticket(), want = (t % SHELVES + probe) % SHELVES;
+void ParkingGame::pick(int s) {
+    if (won || lost || waiting || s < 0 || s >= BAYS) return;
+    int t = plate(), want = (t % BAYS + probe) % BAYS;
     if (s != want) {
-        if (probe == 0) wrong(text(t, " % 11 is ", t % SHELVES, ", so start at bay ", t % SHELVES, "."));
-        else wrong(text("Bay ", (want + SHELVES - 1) % SHELVES, " was not it. Try the very next one, bay ", want, "."));
+        if (probe == 0) wrong(text(t, " % 11 is ", t % BAYS, ", so start at bay ", t % BAYS, "."));
+        else wrong(text("Bay ", (want + BAYS - 1) % BAYS, " was not it. Try the very next one, bay ", want, "."));
         probe = 0;
         return;
     }
-    bool here = storing() ? shelf[s] == 0 : shelf[s] == t;
-    if (!here) { probe++; right(storing() ? text("Bay ", s, " is taken. Keep going to the right.") : text("Bay ", s, " has car ", shelf[s], ". Keep going to the right.")); return; }
-    if (storing()) shelf[s] = t;
+    bool here = storing() ? bay[s] == 0 : bay[s] == t;
+    if (!here) { probe++; right(storing() ? text("Bay ", s, " is taken. Keep going to the right.") : text("Bay ", s, " has car ", bay[s], ". Keep going to the right.")); return; }
+    if (storing()) bay[s] = t;
     moves++;
     dealt++;
     probe = 0;
-    if (dealt == bags.size() + collect.size()) { won = true; right("Every car was found without walking past all the bays."); return; }
-    right(storing() ? text("Parked. Next car: ", ticket(), ".") : text(dealt == bags.size() ? "All parked. Now the owners come back. Find car " : "Found it. Now find car ", ticket(), "."));
+    if (dealt == cars.size() + collect.size()) { won = true; right("Every car was found without walking past all the bays."); return; }
+    right(storing() ? text("Parked. Next car: ", plate(), ".") : text(dealt == cars.size() ? "All parked. Now the owners come back. Find car " : "Found it. Now find car ", plate(), "."));
 }
 
 // ---------------------------------------------------------------- 9
@@ -480,8 +480,8 @@ void PowerGame::switchOn() {
 }
 
 // ---------------------------------------------------------------- 11
-const char* const RoadGame::CITY[9] = {"Gate 2", "Admin Block", "ASAB", "C2 Cafe", "C1 Cafe", "NBS", "SEECS", "Medical Centre", "Gate 1"};
-RoadGame::RoadGame(unsigned seed) : map(9) {
+const char* const ShuttleGame::STOP[9] = {"Gate 2", "Admin Block", "ASAB", "C2 Cafe", "C1 Cafe", "NBS", "SEECS", "Medical Centre", "Gate 1"};
+ShuttleGame::ShuttleGame(unsigned seed) : map(9) {
     double xy[9][2] = {{4, 44}, {23, 70}, {28, 20}, {42, 92}, {50, 6}, {54, 48}, {66, 88}, {82, 58}, {97, 10}};
     for (auto& p : xy) place.push(Point2{p[0], p[1]});
     // travel times in minutes, changed a little each game so that the answer cannot be learned by heart
@@ -493,12 +493,12 @@ RoadGame::RoadGame(unsigned seed) : map(9) {
     par = 9;
     right("Start at Gate 2: its time is 0.");
 }
-void RoadGame::settle(int c) {
+void ShuttleGame::settle(int c) {
     if (won || lost || waiting || done[c]) return;
-    if (dist[c] >= 1 << 20) { wrong(text("No road to ", CITY[c], " is known yet.")); return; }
+    if (dist[c] >= 1 << 20) { wrong(text("No road to ", STOP[c], " is known yet.")); return; }
     int best = -1;
     for (int i = 0; i < 9; i++) if (!done[i] && (best < 0 || dist[i] < dist[best])) best = i;
-    if (dist[best] < dist[c]) { wrong(text(CITY[best], " is nearer: ", dist[best], " minutes, not ", dist[c], ".")); return; }
+    if (dist[best] < dist[c]) { wrong(text(STOP[best], " is nearer: ", dist[best], " minutes, not ", dist[c], ".")); return; }
     done[c] = 1;
     order.push(c);
     moves++;
@@ -506,11 +506,11 @@ void RoadGame::settle(int c) {
     for (const Graph::Link& l : map.links(c))
         if (!done[l.to] && dist[c] + l.w < dist[l.to]) { dist[l.to] = dist[c] + l.w; from[l.to] = c; better++; }
     if (order.size() == 9) { won = true; right(text("Gate 2 to Gate 1 takes ", dist[8], " minutes, and no way is shorter.")); return; }
-    right(better ? text(CITY[c], " is finished at ", dist[c], " minutes. ", better, better == 1 ? " neighbour has" : " neighbours have", " a better time now.") : text(CITY[c], " is finished at ", dist[c], " minutes. It helps nobody."));
+    right(better ? text(STOP[c], " is finished at ", dist[c], " minutes. ", better, better == 1 ? " neighbour has" : " neighbours have", " a better time now.") : text(STOP[c], " is finished at ", dist[c], " minutes. It helps nobody."));
 }
 
 // ---------------------------------------------------------------- 12
-TelegramGame::TelegramGame(unsigned seed) {
+RadioGame::RadioGame(unsigned seed) {
     static const char* const WORDS[] = {"MEET ME NEAR THE LAKE", "NUST NEEDS MORE TREES", "CHAI AT C2 AFTER THE TEST"};
     message = WORDS[seed % 3];
     int count[128] = {0};
@@ -521,7 +521,7 @@ TelegramGame::TelegramGame(unsigned seed) {
     par = best.bitsOut;
     right("Choose two piles to join. Their weights are added.");
 }
-void TelegramGame::join(int a, int b) {
+void RadioGame::join(int a, int b) {
     if (won || lost || waiting || a == b) return;
     int x = piles[a], y = piles[b], w = nodes[x].weight + nodes[y].weight;
     int light1 = 1 << 20, light2 = 1 << 20;             // the two lightest piles
@@ -540,9 +540,9 @@ void TelegramGame::join(int a, int b) {
 // ---------------------------------------------------------------- one move, played by the algorithm
 // The level uses these for "Show one move" and "Watch the code", and the tests
 // use them to prove that every level can be won with three stars.
-void RollsGame::play() { look((lo + hi) / 2); }
-void YardGame::play() { if (!siding.empty() && siding.back() == gone.size() + 1) leave(); else park(); }
-void ChainGame::play() {
+void ExamGame::play() { look((lo + hi) / 2); }
+void PlatesGame::play() { if (!pile.empty() && pile.back() == gone.size() + 1) leave(); else park(); }
+void TrailGame::play() {
     if (foundLoop()) loop();
     else if (cur < 0) act(FINISH);
     else if (prev == cur) act(STEP_CUR);                // both hands are on the same node: move on
@@ -550,9 +550,9 @@ void ChainGame::play() {
     else if (aheadSet && ahead == next[cur]) act(TURN);
     else act(SAVE);
 }
-void CounterGame::play() { take(runs[0][a] < runs[1][b] ? 0 : 1); }
-void BranchGame::play() { go(key() > tree[at].key); }
-void BalanceGame::play() {
+void LinesGame::play() { take(runs[0][a] < runs[1][b] ? 0 : 1); }
+void BooksGame::play() { go(key() > tree[at].key); }
+void ShelvesGame::play() {
     int low = -1;                                       // the lowest leaning node is repaired first
     for (int i = 0; i < tree.size(); i++) if (abs(balance(i)) > 1 && (low < 0 || height(i) < height(low))) low = i;
     if (low < 0) return;
@@ -567,7 +567,7 @@ void WardGame::play() {
     for (int i = 1; i < heap.size(); i++) if (heap[i] > heap[(i - 1) / 2] && (best < 0 || heap[i] > heap[best])) best = i;
     swapUp(best);
 }
-void LuggageGame::play() { pick((ticket() % SHELVES + probe) % SHELVES); }
+void ParkingGame::play() { pick((plate() % BAYS + probe) % BAYS); }
 void SemesterGame::play() {
     Vec<int> chain, topo = needs.topoOrder();           // how long is the chain of courses waiting behind each one?
     for (int i = 0; i < N; i++) chain.push(0);
@@ -583,12 +583,12 @@ void PowerGame::play() {
     for (int e : tree) if (!on[e]) { toggle(e); return; }
     switchOn();
 }
-void RoadGame::play() {
+void ShuttleGame::play() {
     int best = -1;
     for (int i = 0; i < 9; i++) if (!done[i] && (best < 0 || dist[i] < dist[best])) best = i;
     settle(best);
 }
-void TelegramGame::play() {
+void RadioGame::play() {
     struct Pile { int weight, at; bool operator<(const Pile& o) const { return weight != o.weight ? weight < o.weight : at < o.at; } };
     MinHeap<Pile> light;
     for (int i = 0; i < piles.size(); i++) light.push(Pile{nodes[piles[i]].weight, i});
@@ -598,17 +598,17 @@ void TelegramGame::play() {
 
 Game* newGame(int level, unsigned seed) {
     switch (level) {
-        case ROLLS: return new RollsGame(seed);
-        case YARD: return new YardGame(seed);
-        case CHAIN: return new ChainGame(seed);
-        case COUNTER: return new CounterGame(seed);
-        case BRANCH: return new BranchGame(seed);
-        case LEVEL_TREE: return new BalanceGame(seed);
+        case EXAM: return new ExamGame(seed);
+        case PLATES: return new PlatesGame(seed);
+        case TRAIL: return new TrailGame(seed);
+        case LINES: return new LinesGame(seed);
+        case BOOKS: return new BooksGame(seed);
+        case SHELVES: return new ShelvesGame(seed);
         case WARD: return new WardGame(seed);
-        case LUGGAGE: return new LuggageGame(seed);
+        case PARKING: return new ParkingGame(seed);
         case SEMESTER: return new SemesterGame(seed);
         case POWER: return new PowerGame(seed);
-        case ROAD: return new RoadGame(seed);
-        default: return new TelegramGame(seed);
+        case SHUTTLE: return new ShuttleGame(seed);
+        default: return new RadioGame(seed);
     }
 }

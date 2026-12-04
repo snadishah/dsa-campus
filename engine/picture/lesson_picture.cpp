@@ -141,7 +141,7 @@ private:
             it.look = look(at, sorted ? "done" : "");
         }
         markers(n, [&](const Str& name, int i) { pic.sign(name, x0 + i * GAP, 1.1); });
-        otherArrays(a->addr, 5);
+        otherArrays(a->addr, 6);
     }
     // arrays that live inside the running function, such as the spare one of merge sort
     void otherArrays(int not_, double z) {
@@ -151,14 +151,15 @@ private:
             int len = v.type->len, used = 0;
             for (int i = 0; i < len; i++) if (cell(v.addr + i).kind != 'u') used = i + 1;
             if (used == 0) used = 1;
-            double x0 = -(used - 1) * 0.6;
+            const int ROW = 12;                         // long arrays go on in the next row
+            double x0 = -((used < ROW ? used : ROW) - 1) * 0.6;
             for (int i = 0; i < used; i++) {
-                Item& it = pic.add(text("spare", names.of(v.name), i), "cell", x0 + i * 1.2, z, value(v.type->elem, v.addr + i));
+                Item& it = pic.add(text("spare", names.of(v.name), i), "cell", x0 + i % ROW * 1.2, z + i / ROW * 1.3, value(v.type->elem, v.addr + i));
                 it.sub = text(i);
                 it.look = look(v.addr + i);
             }
             pic.sign(names.of(v.name), x0 - 1.3, z);
-            z += 1.9;
+            z += 1.9 + (used - 1) / ROW * 1.3;
         }
     }
 
@@ -586,6 +587,12 @@ private:
             if (g.type->kind == K_PTR) structure(target(g.addr), edge, z);
             else if (!table && g.type->kind == K_ARRAY && g.type->elem->kind == K_PTR) for (int i = 0; i < g.type->len; i++) structure(target(g.addr + i), edge, z);
         }
+        if (lesson.id == "lab") {                       // your own code: begin with what nothing else points at, like the head of a list
+            Vec<char> inside;
+            for (int i = 0; i < all.size(); i++) inside.push(0);
+            for (const Block& k : all) if (k.live) for (int i = 0; i < k.cells; i++) { int t = target(k.addr + i); if (t >= 0) inside[t] = 1; }
+            for (int pass = 0; pass < 2; pass++) { const Vec<Var>& vars = pass ? outside : here; for (int i = vars.size() - 1; i >= 0; i--) if (vars[i].type->kind == K_PTR) { int t = target(vars[i].addr); if (t >= 0 && !inside[t]) structure(t, edge, z); } }
+        }
         for (int pass = 0; pass < 2; pass++) for (const Var& v : pass ? outside : here) if (v.type->kind == K_PTR) structure(target(v.addr), edge, z);
         for (int i = 0; i < all.size(); i++) if (!placed[i]) structure(i, edge, z);
         if (!table) for (int i = 0; i < all.size(); i++) if (all[i].live && placed[i]) if (const StructDef* d = defOf(i))
@@ -616,12 +623,15 @@ private:
     void variables(double z) {
         Vec<Var> plain;
         for (const Global& g : vm.globals) if (g.type->scalar() && g.type->kind != K_PTR) plain.push(Var{g.name, g.type, g.addr});
-        for (int i = here.size() - 1; i >= 0; i--) if (here[i].type->scalar() && here[i].type->kind != K_PTR) plain.push(here[i]);
-        for (int i = 0; i < plain.size() && i < 8; i++) {
-            double x = (i - (std::fmin(plain.size(), 8) - 1) / 2.0) * 2.1;
-            Item& it = pic.add(text("var", names.of(plain[i].name)), "cell", x, z, value(plain[i].type, plain[i].addr));
+        for (const Vec<Var>* vars : {&outside, &here}) for (int i = vars->size() - 1; i >= 0; i--) if ((*vars)[i].type->scalar() && (*vars)[i].type->kind != K_PTR) plain.push((*vars)[i]);
+        int n = plain.size() > 8 ? 8 : plain.size();
+        for (int i = 0; i < n; i++) {
+            double x = (i - (n - 1) / 2.0) * 2.1;
+            Item& it = pic.add(text("var", names.of(plain[i].name), plain[i].addr), "cell", x, z, value(plain[i].type, plain[i].addr));
             it.sub = names.of(plain[i].name);
             it.look = look(plain[i].addr);
+            // int* a = &x: the sign a stands at x
+            for (const Vec<Var>* vars : {&outside, &here}) for (const Var& v : *vars) if (v.type->kind == K_PTR) { const Cell& c = cell(v.addr); if (c.kind == 'p' && c.i == plain[i].addr) pic.sign(names.of(v.name), x, z + 0.95); }
         }
         otherArrays(-1, z + 2.3);
         for (const Global& g : vm.globals) if (g.type->kind == K_ARRAY && g.type->elem->scalar() && g.type->elem->kind != K_PTR) {

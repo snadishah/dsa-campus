@@ -1,12 +1,12 @@
 # The guided tours. "@id" starts the tour of a lesson. Every line after it is one
-# step. A line that starts with ">" also runs a call: "> enqueue(60) | what to say".
+# step. A line that starts with ">" also runs a call: "> enqueue(80) | what to say".
 
 @queue
 Students wait on eight painted spots around the counter. The one who came first gets food first.
 The sign **front** shows who is next. The sign **rear** shows who came last.
-> enqueue(60) | A new student joins. **rear** moves one spot on, and nobody else has to move.
+> enqueue(80) | A new student joins. **rear** moves one spot on, and nobody else has to move.
 > dequeue() | The student at **front** gets food and leaves. Then **front** moves one spot on.
-> enqueue(70) | Watch **rear**. After spot 7 comes spot 0 again, because of **% SIZE**. The empty spots are used again.
+> enqueue(90) | Watch **rear**. After spot 7 comes spot 0 again, because of **% SIZE**. The empty spots are used again.
 Joining and leaving always take the same few lines, with 8 students or 8 million. That is **O(1)**.
 
 @stack

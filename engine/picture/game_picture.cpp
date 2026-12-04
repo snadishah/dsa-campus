@@ -2,7 +2,7 @@
 // places as in the lessons, but now a click on them is a move.
 #include "picture.h"
 
-static void exam(Picture& p, const RollsGame& g) {
+static void exam(Picture& p, const ExamGame& g) {
     int n = g.length.size(), row = n > 20 ? 16 : n;
     for (int i = 0; i < n; i++) {
         double x = (i % row - (row - 1) / 2.0) * (n > 20 ? 1.02 : 1.2), z = (i / row) * 2.3 - (n > 20 ? 3.4 : 0);
@@ -14,19 +14,19 @@ static void exam(Picture& p, const RollsGame& g) {
     }
 }
 
-static void plates(Picture& p, const YardGame& g) {
+static void plates(Picture& p, const PlatesGame& g) {
     p.add("pile", "table", 0, 0).sub = "your pile";
     p.add("washer", "table", -5, 0).sub = "clean plates";
     p.add("guests", "table", 5, 0).sub = "served";
     for (int i = 0; i < g.coming.size(); i++) { Item& it = p.add(text("p", g.coming[i]), "plate", -5, 0, text(g.coming[i])); it.y = 0.95 + i * 0.3; if (i == g.coming.size() - 1) { it.act = 0; it.look = "now"; } }
-    for (int i = 0; i < g.siding.size(); i++) { Item& it = p.add(text("p", g.siding[i]), "plate", 0, 0, text(g.siding[i])); it.y = 0.95 + i * 0.3; if (i == g.siding.size() - 1) { it.act = 1; it.look = "now"; } }
+    for (int i = 0; i < g.pile.size(); i++) { Item& it = p.add(text("p", g.pile[i]), "plate", 0, 0, text(g.pile[i])); it.y = 0.95 + i * 0.3; if (i == g.pile.size() - 1) { it.act = 1; it.look = "now"; } }
     for (int i = 0; i < g.gone.size(); i++) { Item& it = p.add(text("p", g.gone[i]), "plate", 5, 0, text(g.gone[i])); it.y = 0.95 + i * 0.3; it.look = "done"; }
 }
 
-static void trail(Picture& p, const ChainGame& g) {
+static void trail(Picture& p, const TrailGame& g) {
     auto X = [](int i) { return (i - 2.5) * 2.4; };
     auto Z = [](int i) { return i % 2 ? 0.5 : -0.5; };
-    for (int i = 0; i < ChainGame::N; i++) {
+    for (int i = 0; i < TrailGame::N; i++) {
         Item& it = p.add(text("n", i), "post", X(i), Z(i), text(i + 1));
         if (i == g.lostNode) it.look = "bad"; else if (g.next[i] == i - 1 && (i > 0 || g.prev >= 0)) it.look = "done";
         int to = g.next[i];
@@ -38,7 +38,7 @@ static void trail(Picture& p, const ChainGame& g) {
     if (g.aheadSet && g.ahead >= 0) p.sign("next", X(g.ahead), Z(g.ahead) + 0.95);
 }
 
-static void lines(Picture& p, const CounterGame& g) {
+static void lines(Picture& p, const LinesGame& g) {
     auto body = [&](const Str& id, double x, double z, int v) -> Item& { Item& it = p.add(id, "grad", x, z, text(v)); it.size = v; return it; };
     HashMap<int, int> twice;
     auto id = [&](int v) { int k = twice[v]++; return text("g", v, ".", k); };
@@ -62,7 +62,7 @@ template <class Node> static void seatTree(const Vec<Node>& t, int n, int depth,
     seatTree(t, t[n].right, depth + 1, edge, x, z);
 }
 
-static void books(Picture& p, const BranchGame& g) {
+static void books(Picture& p, const BooksGame& g) {
     Vec<double> x, z;
     x.resize(g.tree.size()); z.resize(g.tree.size());
     double edge = 0;
@@ -80,7 +80,7 @@ static void books(Picture& p, const BranchGame& g) {
     }
 }
 
-static void shelves(Picture& p, const BalanceGame& g, int chosen) {
+static void shelves(Picture& p, const ShelvesGame& g, int chosen) {
     Vec<double> x, z;
     x.resize(g.tree.size()); z.resize(g.tree.size());
     double edge = 0;
@@ -120,15 +120,15 @@ static void patients(Picture& p, const WardGame& g) {
     }
 }
 
-static void cars(Picture& p, const LuggageGame& g) {
-    for (int s = 0; s < LuggageGame::SHELVES; s++) {
+static void cars(Picture& p, const ParkingGame& g) {
+    for (int s = 0; s < ParkingGame::BAYS; s++) {
         double x = (s - 5) * 1.55;
         Item& t = p.add(text("bay", s), "bay", x, 0);
         t.sub = text(s);
         t.act = s;
-        if (g.shelf[s]) { Item& c = p.add(text("car", g.shelf[s]), "car", x, 0, g.storing() || g.won ? text(g.shelf[s]) : Str("?")); c.act = s; }
+        if (g.bay[s]) { Item& c = p.add(text("car", g.bay[s]), "car", x, 0, g.storing() || g.won ? text(g.bay[s]) : Str("?")); c.act = s; }
     }
-    if (!g.won && g.storing()) { Item& c = p.add(text("car", g.ticket()), "car", 0, 4, text(g.ticket())); c.look = "aside"; }
+    if (!g.won && g.storing()) { Item& c = p.add(text("car", g.plate()), "car", 0, 4, text(g.plate())); c.look = "aside"; }
 }
 
 static void courses(Picture& p, const SemesterGame& g) {
@@ -162,7 +162,7 @@ static void cables(Picture& p, const PowerGame& g) {
     for (int i = 0; i < g.map.size(); i++) p.add(text("h", i), "house", gx(g.place[i]), gz(g.place[i])).look = sets.same(i, 0) && g.lit() > 1 ? "done" : "";
 }
 
-static void stops(Picture& p, const RoadGame& g) {
+static void stops(Picture& p, const ShuttleGame& g) {
     for (int i = 0; i < g.map.edges().size(); i++) {
         const Graph::Edge& e = g.map.edges()[i];
         Link& l = p.join(text("e", i), gx(g.place[e.from]), gz(g.place[e.from]), gx(g.place[e.to]), gz(g.place[e.to]));
@@ -171,7 +171,7 @@ static void stops(Picture& p, const RoadGame& g) {
         if ((g.from[e.to] == e.from && g.done[e.to]) || (g.from[e.from] == e.to && g.done[e.from])) l.look = "done";
     }
     for (int i = 0; i < g.map.size(); i++) {
-        Item& it = p.add(text("s", i), "stop", gx(g.place[i]), gz(g.place[i]), RoadGame::CITY[i]);
+        Item& it = p.add(text("s", i), "stop", gx(g.place[i]), gz(g.place[i]), ShuttleGame::STOP[i]);
         bool known = g.dist[i] < 1 << 20;
         it.sub = known ? text(g.dist[i], " min") : Str("no way yet");
         it.look = g.done[i] ? "done" : known ? "now" : "";
@@ -179,10 +179,10 @@ static void stops(Picture& p, const RoadGame& g) {
     }
 }
 
-static void piles(Picture& p, const TelegramGame& g, int chosen) {
-    struct Walk { Picture& p; const TelegramGame& g; double edge = 0;
+static void piles(Picture& p, const RadioGame& g, int chosen) {
+    struct Walk { Picture& p; const RadioGame& g; double edge = 0;
         double go(int n, int depth, int act, int top, Vec<int>& ids) {
-            const TelegramGame::Node& k = g.nodes[n];
+            const RadioGame::Node& k = g.nodes[n];
             double x;
             if (k.left < 0) { x = edge; edge += 1.3; }
             else { double a = go(k.left, depth + 1, act, top, ids), b = go(k.right, depth + 1, act, top, ids); x = (a + b) / 2; }
@@ -205,18 +205,18 @@ static void piles(Picture& p, const TelegramGame& g, int chosen) {
 Picture gamePicture(int level, const Game& game, int chosen) {
     Picture p;
     switch (level) {
-        case ROLLS: exam(p, (const RollsGame&)game); break;
-        case YARD: plates(p, (const YardGame&)game); break;
-        case CHAIN: trail(p, (const ChainGame&)game); break;
-        case COUNTER: lines(p, (const CounterGame&)game); break;
-        case BRANCH: books(p, (const BranchGame&)game); break;
-        case LEVEL_TREE: shelves(p, (const BalanceGame&)game, chosen); break;
+        case EXAM: exam(p, (const ExamGame&)game); break;
+        case PLATES: plates(p, (const PlatesGame&)game); break;
+        case TRAIL: trail(p, (const TrailGame&)game); break;
+        case LINES: lines(p, (const LinesGame&)game); break;
+        case BOOKS: books(p, (const BooksGame&)game); break;
+        case SHELVES: shelves(p, (const ShelvesGame&)game, chosen); break;
         case WARD: patients(p, (const WardGame&)game); break;
-        case LUGGAGE: cars(p, (const LuggageGame&)game); break;
+        case PARKING: cars(p, (const ParkingGame&)game); break;
         case SEMESTER: courses(p, (const SemesterGame&)game); break;
         case POWER: cables(p, (const PowerGame&)game); break;
-        case ROAD: stops(p, (const RoadGame&)game); break;
-        case TELEGRAM: piles(p, (const TelegramGame&)game, chosen); break;
+        case SHUTTLE: stops(p, (const ShuttleGame&)game); break;
+        case RADIO: piles(p, (const RadioGame&)game, chosen); break;
     }
     return p;
 }

@@ -96,7 +96,7 @@ const Question BANK[] = {
      "2 to the power of 20 is a little more than a million, and each look halves what is left.", "search"},
     {GROWTH, "", "An algorithm takes 4 times as long when the list is twice as long. What is its most likely Big-O?",
      {"O(n²)", "O(n)", "O(n log n)", "O(2^n)"},
-     "Doubling n multiplies n² by 4. The Growth page shows this with real times.", "sorting"},
+     "Doubling n multiplies n² by 4. The speed test shows this with real times.", "sorting"},
     {GROWTH, "", "What does a recursive function need so that it can stop?",
      {"A base case", "A loop", "A global variable", "A return type of void"},
      "Without a case that does not call itself, the calls pile up until the stack overflows.", "recursion"},
