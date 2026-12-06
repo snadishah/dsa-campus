@@ -204,7 +204,7 @@ void LinesGame::take(int side) {
     if (side) b++; else a++;
     moves++;
     out.push(v);
-    right(text(v, " < ", other, ", so ", v, " goes first."));
+    right(text(v, v == other ? " = " : " < ", other, ", so ", v, " goes first."));
     if (a == x.size() || b == y.size()) close();
 }
 void LinesGame::close() {                             // one line is empty: the rest walks over without any looks
@@ -334,7 +334,8 @@ void WardGame::nextEvent() {
     right(text("The doctor sees ", taken, ". The last patient, ", last, ", fills the gap at the top. ", waiting ? "That is fine." : "Who should really be there?"));
 }
 void WardGame::swapUp(int i) {
-    if (won || lost || waiting || i <= 0 || i >= heap.size()) return;
+    if (won || lost || waiting || i < 0 || i >= heap.size()) return;
+    if (i == 0) { good = false; say = text(heap[0], " is already at the top. Click a patient who should move up."); return; }
     int p = (i - 1) / 2;
     if (heap[i] < heap[p]) { good = false; say = text(heap[i], " is less serious than ", heap[p], " above. No need to swap those two."); return; }
     std::swap(heap[i], heap[p]);
@@ -370,8 +371,7 @@ void ParkingGame::pick(int s) {
     int t = plate(), want = (t % BAYS + probe) % BAYS;
     if (s != want) {
         if (probe == 0) wrong(text(t, " % 11 is ", t % BAYS, ", so start at bay ", t % BAYS, "."));
-        else wrong(text("Bay ", (want + BAYS - 1) % BAYS, " was not it. Try the very next one, bay ", want, "."));
-        probe = 0;
+        else wrong(text("Not that one. Bay ", (want + BAYS - 1) % BAYS, " was taken, so try the very next one: bay ", want, "."));
         return;
     }
     bool here = storing() ? bay[s] == 0 : bay[s] == t;
@@ -416,7 +416,8 @@ bool SemesterGame::ready(int c) const {
     return true;
 }
 void SemesterGame::pick(int c) {
-    if (won || lost || waiting || (when[c] >= 0 && when[c] != semester)) return;
+    if (won || lost || waiting) return;
+    if (when[c] >= 0 && when[c] != semester) { good = false; say = text(COURSE[c], " is already finished. Choose a course marked ready."); return; }
     int at = now.indexOf(c);
     if (at >= 0) { now.removeAt(at); when[c] = -1; right(text(COURSE[c], " is off the plan.")); return; }
     if (!ready(c)) {
@@ -495,7 +496,8 @@ ShuttleGame::ShuttleGame(unsigned seed) : map(9) {
     right("Start at Gate 2: its time is 0.");
 }
 void ShuttleGame::settle(int c) {
-    if (won || lost || waiting || done[c]) return;
+    if (won || lost || waiting) return;
+    if (done[c]) { good = false; say = text(STOP[c], " is already finished. Choose a stop that is not finished yet."); return; }
     if (dist[c] >= 1 << 20) { wrong(text("No road to ", STOP[c], " is known yet.")); return; }
     int best = -1;
     for (int i = 0; i < 9; i++) if (!done[i] && (best < 0 || dist[i] < dist[best])) best = i;

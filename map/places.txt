@@ -1,17 +1,17 @@
 # The places where a data structure lives:  id | place | what you learn | x | z | lessons | game level (or -) | one sentence
-c2      | C2 Cafe            | Queue              | -221 | -54  | queue                          | -  | Students stand in line. Whoever came first is served first.
-c1      | C1 Cafe            | Stack              | -26  | -444 | stack                          | 1  | Clean plates are piled up. Only the top plate can be taken.
-hostel  | Zakariya Hostel    | Array              | -444 | 306  | array                          | -  | Numbered rooms, side by side. You can go straight to any room.
-trail   | NUST Trail         | Linked list        | -520 | -600 | singly doubly circular         | 2  | Every sign only knows where the next sign is.
-exam    | Exam Centre        | Binary search      | -631 | 77   | search                         | 0  | Papers lie in order of roll number. Open the middle one first.
-ground  | Convocation Ground | Sorting            | 165  | -37  | sorting                        | 3  | Graduates must stand from short to tall.
-library | Central Library    | Search tree        | 184  | 53   | bst avl                        | 4 5 | Smaller numbers to the left, bigger numbers to the right.
+c2      | C2 Cafe            | Queue              | -221 | -54  | queue deque                    | -  | Students stand in line. Whoever came first is served first.
+c1      | C1 Cafe            | Stack              | -26  | -444 | stack infix postfix            | 1  | Clean plates are piled up. Only the top plate can be taken.
+hostel  | Zakariya Hostel    | Array              | -444 | 306  | array tricks                   | -  | Numbered rooms, side by side. You can go straight to any room.
+trail   | NUST Trail         | Linked list        | -520 | -600 | singly doubly circular lists2  | 2  | Every sign only knows where the next sign is.
+exam    | Exam Centre        | Binary search      | -631 | 77   | search search2                 | 0  | Papers lie in order of roll number. Open the middle one first.
+ground  | Convocation Ground | Sorting            | 165  | -37  | sorting sorting2               | 3  | Graduates must stand from short to tall.
+library | Central Library    | Search tree        | 184  | 53   | bst avl tree2 segment          | 4 5 | Smaller numbers to the left, bigger numbers to the right.
 medical | Medical Centre     | Heap               | 671  | -185 | heap                           | 6  | The most serious patient is always seen next.
 parking | SEECS Parking      | Hash table         | -84  | -77  | chaining probing               | 7  | The number plate itself tells you where the car is.
 s3h     | S3H                | Trie               | 226  | -206 | trie                           | -  | A dictionary where words that start the same share a path.
-shuttle | NUST Shuttle       | Graph search       | -453 | -333 | traverse dijkstra              | 10 | Stops and roads. Which way is the quickest?
+shuttle | NUST Shuttle       | Graph search       | -453 | -333 | traverse dijkstra graphs2      | 10 | Stops and roads. Which way is the quickest?
 energy  | Energy Centre      | Spanning tree      | -575 | 24   | spanning dsu                   | 9  | Give every building power with the least cable.
 admin   | Admin Block        | Topological sort   | -526 | -235 | topo                           | 8  | Which course first? Some courses need others.
-gym     | New Gym            | Recursion          | 391  | 72   | hanoi                          | -  | Move the weights. A big one may never lie on a small one.
+gym     | New Gym            | Recursion          | 391  | 72   | hanoi queens backtrack         | -  | Move the weights. A big one may never lie on a small one.
 rimms   | RIMMS              | Huffman coding     | -320 | -207 | huffman                        | 11 | Send the same message by radio with fewer bits.
-seecs   | SEECS              | Problem solving    | -13  | 32   | recursion queens dp segment    | -  | Recursion, backtracking, dynamic programming.
+seecs   | SEECS              | Problem solving    | -13  | 32   | recursion dp dp2               | -  | Recursion, backtracking, dynamic programming.

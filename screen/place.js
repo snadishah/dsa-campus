@@ -3,7 +3,7 @@
 import { add, button, el, icon, rich, saved, save } from './dom.js';
 import { engine } from './engine.js';
 
-const SPEEDS = [0.5, 1, 2, 4];
+const SPEEDS = [0.25, 0.5, 1, 2, 4];
 // 60 -> 60, word -> "word", letter -> 'x'
 const literal = (p, v) =>
   p.word
@@ -21,6 +21,9 @@ export class Player {
 
   load(lesson) {
     this.lesson = lesson;
+    this.fresh = /\/\/@ fresh\b/.test(lesson.source || ''); // sorting: new numbers before every run
+    const shape = (lesson.source || '').match(/\/\/@ view (boxes|bars) \w+ \w+\s*$/m);
+    this.app.board.setShape(shape ? shape[1] : '', !!shape && lesson.id !== 'probing', lesson.id);
     this.from = this.to = this.at = lesson.at;
     this.busy = this.auto = false;
     this.tour = null;
@@ -37,7 +40,7 @@ export class Player {
   }
   get pace() {
     const n = this.to - this.from;
-    return (n > 60 ? Math.max(330, 54000 / n) : 900) / this.speed;
+    return (n > 60 ? Math.max(660, 108000 / n) : 1800) / this.speed;
   } // long runs go faster
 
   /* ---------- running ---------- */
@@ -118,7 +121,7 @@ export class Player {
     this.reply = '';
     this.tick();
   }
-  seek(i, secs = Math.min(0.55, this.pace / 1150)) {
+  seek(i, secs = Math.min(0.9, this.pace / 1600)) {
     const s = engine.look(i);
     this.at = s.at;
     this.step = s;
@@ -160,6 +163,33 @@ export class Player {
     if (this.app.teaching && i === this.at + 1 && !this.peek && i <= this.to) return this.ask();
     this.seek(Math.max(this.from, Math.min(this.to, i)));
     this.controls();
+  }
+
+  // runs one function at once with its usual inputs, for the list of algorithms
+  start(func) {
+    const o = this.lesson.ops.find(x => x.func === func);
+    if (!o) return;
+    const v = this.values[o.func];
+    this.before = engine.look(this.at).output;
+    this.run(`${o.func}(${o.params.map((p, i) => literal(p, v[i])).join(', ')})`, o);
+  }
+  // new random numbers in the array, written into the C++ itself, so that the code shows them too
+  deal(then) {
+    const src = this.app.current || this.lesson.source,
+      m = src.match(/int (\w+)\[(\w+)\] = \{([^}]*)\};/);
+    if (!m) return then?.();
+    const k = m[3].split(',').length,
+      pool = [];
+    for (let v = 3; v < 50; v++) pool.push(v);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const out = src.replace(m[0], `int ${m[1]}[${m[2]}] = {${pool.slice(0, k).join(', ')}};`);
+    this.app.lesson(this.lesson.id, out, true);
+    this.app.board.forget();
+    this.draw();
+    then?.();
   }
 
   /* ---------- the guided tour ---------- */
@@ -424,6 +454,7 @@ export class Player {
       this.app.closePop();
       if (this.busy) this.finish();
       if (this.app.task && !this.app.task.load()) return;
+      if (this.fresh && this.calls.length) return this.deal(() => this.run(call(), o));
       this.say = '';
       this.problem = null;
       this.before = engine.look(this.at).output;

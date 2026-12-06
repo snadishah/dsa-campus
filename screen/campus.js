@@ -32,6 +32,7 @@ export class CampusView {
     this.picks = [];
     this.signs = [];
     this.from = 1.12;
+    this.roam = 115; // how far you may drag the map away from the middle
     this.ground();
     this.houses();
     this.trees();

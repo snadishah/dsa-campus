@@ -3,6 +3,7 @@
 //@ about Six ways to put the same numbers in order. The simple ones compare neighbours, the fast ones split the work in half.
 //@ used Search results, leaderboards, making binary search possible
 //@ edit a n
+//@ fresh
 //@ view bars a n
 #include <iostream>
 using namespace std;

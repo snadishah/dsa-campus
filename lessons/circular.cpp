@@ -29,6 +29,7 @@ void addTail(int value) {
 //@ op Remove the first | | O(1) | tail skips over it
 void removeHead() {
     if (tail == nullptr) {
+        cout << "The list is empty." << endl;
         return;
     }
     Node* head = tail->next;

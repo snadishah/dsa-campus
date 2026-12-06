@@ -14,6 +14,9 @@ const Skin SKINS[] = {
     {"heap", "", "patient"}, {"segment", "", "card"}, {"chaining", "lane", "car"}, {"probing", "bay", "car"}, {"traverse", "", "stop"},
     {"dijkstra", "", "stop"}, {"spanning", "", "house"}, {"dsu", "", "person"}, {"topo", "", "course"}, {"hanoi", "", "disk"},
     {"recursion", "", "call"}, {"queens", "square", "queen"}, {"dp", "square", "card"}, {"huffman", "", "card"},
+    {"sorting2", "", "grad"}, {"search2", "desk", "paper"}, {"tricks", "room", "person"}, {"deque", "spot", "person"},
+    {"infix", "", "plate"}, {"postfix", "", "plate"}, {"lists2", "", "post"}, {"tree2", "", "book"}, {"graphs2", "", "stop"},
+    {"dp2", "square", "card"}, {"backtrack", "", "call"},
 };
 const Skin& skinOf(const Str& lesson) {
     for (const Skin& s : SKINS) if (lesson == s.lesson) return s;
@@ -85,7 +88,7 @@ private:
     static bool among(const Str& n, const char* const* list) { for (; *list; list++) if (n == *list) return true; return false; }
     // i, low, mid ...: the variables that say "this place in the array"
     template <class F> void markers(int len, F at) {
-        static const char* const INDEX[] = {"i", "j", "k", "low", "mid", "high", "left", "right", "index", "smallest", "best", "wall", "at", "child", "parent", "l", "r", nullptr};
+        static const char* const INDEX[] = {"i", "j", "k", "low", "mid", "high", "left", "right", "index", "smallest", "best", "wall", "at", "child", "parent", "l", "r", "m1", "m2", "prev", "start", "end", "lo", "hi", nullptr};
         for (int n = here.size() - 1; n >= 0; n--) {
             const Var& v = here[n];
             if (v.type->kind != K_INT || cell(v.addr).kind == 'u' || !among(names.of(v.name), INDEX)) continue;
@@ -346,10 +349,10 @@ private:
         int wide = g->type->elem->len;
         auto list = [&](const char* name, int i) { const Global* q = global(name); return q && i < q->type->len ? q->addr + i : -1; };
         const Global* used = global("used");
-        bool weights = !directed && lesson.id != "traverse";
+        bool weights = !directed && lesson.id != "traverse" && lesson.id != "graphs2";
         const Var *u = var("u"), *v = var("v");
         bool begun = false;                             // before the first run all lists are 0, which means nothing yet
-        for (const char* name : {"dist", "waiting", "done", "visited", "leader", "parent"}) for (int i = 0; i < n; i++) { int at = list(name, i); if (at >= 0 && num(at)) begun = true; }
+        for (const char* name : {"dist", "waiting", "done", "visited", "leader", "group", "side"}) for (int i = 0; i < n; i++) { int at = list(name, i); if (at >= 0 && num(at) > 0) begun = true; }
         for (int i = 0; i < n; i++) for (int j = directed ? 0 : i + 1; j < n; j++) {
             int at = g->addr + i * wide + j, w = num(at);
             if (w == 0 || (w >= 999)) continue;
@@ -370,13 +373,15 @@ private:
             if (lead >= 0 && cell(lead).kind == 'i' && used && step.line > 60) it.sub = text("group ", num(lead));
             bool finished = (f >= 0 && num(f) > 0) || (s >= 0 && num(s) > 0);
             if (finished) it.look = "done";
-            for (int p : {d, w, f, s, lead}) if (p >= 0 && *look(p)) it.look = look(p);
+            int sd = list("side", i);                   // two colours: green and orange
+            if (sd >= 0 && begun && cell(sd).kind == 'i' && num(sd) >= 0) it.look = num(sd) ? "set" : "done";
+            for (int p : {d, w, f, s, lead, sd}) if (p >= 0 && *look(p)) it.look = look(p);
             if (u && cell(u->addr).kind == 'i' && num(u->addr) == i) it.look = "now";
             if (flat) it.sub = Str();                   // the diagram has a table for these
         }
         double below = 7;
         if (flat) {
-            static const char* const LISTS[] = {"dist", "parent", "done", "visited", "waiting", "leader", nullptr};
+            static const char* const LISTS[] = {"dist", "parent", "done", "visited", "waiting", "leader", "group", "side", nullptr};
             double x0 = -(n - 1) * STEP / 2;
             below = 4.9;
             bool head = false, kruskal = false;         // Prim and Kruskal use different lists
@@ -388,7 +393,7 @@ private:
                 title(LISTS[k], x0 - 0.8, below);
                 for (int i = 0; i < n; i++) {
                     int at = list(LISTS[k], i);
-                    Str v = !begun || cell(at).kind == 'u' ? Str() : t->kind == K_BOOL ? Str(num(at) ? "yes" : "") : num(at) >= 999 ? Str("\xE2\x88\x9E") : text(num(at));
+                    Str v = !begun || cell(at).kind == 'u' ? Str() : t->kind == K_BOOL ? Str(num(at) ? "yes" : "") : num(at) >= 999 ? Str("\xE2\x88\x9E") : num(at) < 0 && lesson.id == "graphs2" ? Str() : text(num(at));
                     pic.add(text(LISTS[k], ".", i), "small", x0 + i * STEP, below, v).look = look(at);
                 }
                 below += 0.66;

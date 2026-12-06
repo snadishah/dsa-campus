@@ -39,6 +39,7 @@ void siftDown(int i, int size) {
 //@ op Patient arrives | value=85 | O(log n) | Add at the end, then let it climb
 void insert(int value) {
     if (n == MAX) {
+        cout << "The heap is full." << endl;
         return;
     }
     a[n] = value;
@@ -49,6 +50,7 @@ void insert(int value) {
 //@ op Doctor takes the next | | O(log n) | The last value jumps to the top and sinks
 int takeMax() {
     if (n == 0) {
+        cout << "Nobody is waiting." << endl;
         return -1;
     }
     int best = a[0];

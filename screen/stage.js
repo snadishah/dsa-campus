@@ -30,6 +30,9 @@ export class Stage {
     this.inset = { left: 0, right: 0, top: 70, bottom: 110 };
     this.shown = { ...this.inset };
     this.drag = { az: 0, el: 0, taz: 0, tel: 0 };
+    this.pan = { x: 0, z: 0 }; // where you moved the map to, on the ground
+    this.tpan = { x: 0, z: 0 };
+    this.ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.slow = { t: 0, n: 0 };
     this.last = performance.now();
     addEventListener('resize', () => this.size());
@@ -46,7 +49,7 @@ export class Stage {
     this.H = innerHeight;
     this.renderer.setSize(this.W, this.H);
     this.aim();
-    if (this.view) this.look(this.view.pose(this), 0);
+    if (this.view) this.look(this.view.pose(this), 0, true);
   }
   // the free part of the window, where nothing lies over the picture
   get free() {
@@ -58,7 +61,7 @@ export class Stage {
     if (Object.keys(to).every(k => to[k] === this.inset[k])) return;
     this.inset = to;
     this.insetMove = { from: { ...this.shown }, t: 0, secs: calm.matches ? 0.01 : secs };
-    if (this.view) this.look(this.view.pose(this), secs);
+    if (this.view) this.look(this.view.pose(this), secs, true);
   }
   aim() {
     const i = this.shown;
@@ -85,13 +88,24 @@ export class Stage {
     this.view = view;
     this.tags.textContent = '';
     this.drag = { az: 0, el: 0, taz: 0, tel: 0 };
+    this.pan = { x: 0, z: 0 };
+    this.tpan = { x: 0, z: 0 };
+    this.zoom = this.zoomed = 1;
     view.enter(this);
     this.renderer.shadowMap.needsUpdate = true;
     const end = view.pose(this);
     this.at = { ...end, dist: end.dist * (view.from || 1.2) };
     this.look(end, 0.9);
   }
-  look(to, secs = 0.9) {
+  // keep: the window changed size, so your own zoom and position stay
+  look(to, secs = 0.9, keep = false) {
+    if (!keep && this.at && (this.pan.x || this.pan.z || this.zoomed !== 1)) {
+      // what you moved becomes part of the start of the flight, so nothing jumps
+      this.at = { ...this.at, x: this.at.x + this.pan.x, z: this.at.z + this.pan.z, dist: this.at.dist * this.zoomed };
+      this.pan = { x: 0, z: 0 };
+      this.tpan = { x: 0, z: 0 };
+      this.zoom = this.zoomed = 1;
+    }
     if (!secs || !this.at || calm.matches) {
       this.at = { ...to };
       this.move = null;
@@ -152,28 +166,47 @@ export class Stage {
     return { x: ((v.x + 1) / 2) * this.W, y: ((1 - v.y) / 2) * this.H, z: v.z };
   }
 
+  // on the map: drag moves it, the right button (or Shift) turns it, the wheel zooms where you point.
+  // inside a place: drag turns it, the wheel zooms.
   mouse() {
     const c = this.renderer.domElement;
     let down = null;
+    c.addEventListener('contextmenu', e => e.preventDefault());
     c.addEventListener('pointermove', e => {
       this.ptr = { x: e.clientX, y: e.clientY };
       if (!down) return;
       const dx = e.clientX - down.x,
         dy = e.clientY - down.y;
       if (Math.hypot(dx, dy) > 5) down.moved = true;
-      if (down.moved) {
-        this.drag.taz = Math.max(-50, Math.min(50, down.az - dx * 0.16));
+      if (!down.moved) return;
+      if (down.pan) {
+        this.slide(e.clientX - down.lx, e.clientY - down.ly);
+        down.lx = e.clientX;
+        down.ly = e.clientY;
+      } else {
+        const wide = this.view?.roam ? 180 : 50;
+        this.drag.taz = Math.max(-wide, Math.min(wide, down.az - dx * 0.16));
         this.drag.tel = Math.max(-22, Math.min(26, down.el + dy * 0.11));
       }
     });
     c.addEventListener('pointerdown', e => {
-      down = { x: e.clientX, y: e.clientY, az: this.drag.taz, el: this.drag.tel };
+      down = {
+        x: e.clientX,
+        y: e.clientY,
+        lx: e.clientX,
+        ly: e.clientY,
+        az: this.drag.taz,
+        el: this.drag.tel,
+        pan: !!this.view?.roam && e.button === 0 && !e.shiftKey && !document.body.classList.contains('starting'),
+      };
       c.setPointerCapture(e.pointerId);
+      if (down.pan) c.style.cursor = 'grabbing';
     });
     c.addEventListener('pointerup', e => {
       const d = down;
       down = null;
-      if (d && !d.moved) {
+      c.style.cursor = 'grab';
+      if (d && !d.moved && e.button === 0) {
         const h = this.hit(e.clientX, e.clientY);
         if (h) h.userData.click();
         else this.onNothing?.();
@@ -186,11 +219,57 @@ export class Stage {
       'wheel',
       e => {
         e.preventDefault();
-        const z = this.zoom || 1;
-        this.zoom = Math.max(0.45, Math.min(1.25, z * Math.exp(e.deltaY * 0.0012)));
+        if (document.body.classList.contains('starting')) return;
+        this.zoomBy(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0014)), e.clientX, e.clientY);
       },
       { passive: false },
     );
+  }
+  // k > 1 goes further away. On the map the point under the mouse stays where it is.
+  zoomBy(k, x = this.W / 2, y = this.H / 2) {
+    const roam = this.view?.roam,
+      z = Math.max(roam ? 0.1 : 0.45, Math.min(roam ? 1.35 : 1.25, (this.zoom || 1) * k));
+    if (!roam || !this.at) {
+      this.zoom = z;
+      return;
+    }
+    const before = this.under(x, y);
+    this.zoom = this.zoomed = z;
+    this.pan = { ...this.tpan };
+    this.place();
+    const after = this.under(x, y);
+    if (before && after) {
+      this.tpan.x += before.x - after.x;
+      this.tpan.z += before.z - after.z;
+      this.keepIn();
+      this.pan = { ...this.tpan };
+    }
+  }
+  // moves the map with the mouse: one pixel is this much ground at the middle of the picture
+  slide(dx, dy) {
+    const p = this.at,
+      az = rad(p.az + this.drag.az),
+      el = rad(Math.max(12, Math.min(86, p.el + this.drag.el))),
+      k = (2 * p.dist * this.zoomed * Math.tan(rad(this.cam.fov / 2))) / this.H;
+    this.tpan.x += (-Math.cos(az) * dx - (Math.sin(az) * dy) / Math.sin(el)) * k;
+    this.tpan.z += (Math.sin(az) * dx - (Math.cos(az) * dy) / Math.sin(el)) * k;
+    this.keepIn();
+  }
+  keepIn() {
+    const m = this.view?.roam || 0;
+    this.tpan.x = Math.max(-m, Math.min(m, this.tpan.x));
+    this.tpan.z = Math.max(-m, Math.min(m, this.tpan.z));
+  }
+  // the point of the ground under the mouse
+  under(x, y) {
+    this.ray.setFromCamera(new THREE.Vector2((x / this.W) * 2 - 1, 1 - (y / this.H) * 2), this.cam);
+    return this.ray.ray.intersectPlane(this.ground, new THREE.Vector3());
+  }
+  // back to where the view started
+  reset() {
+    this.drag.taz = this.drag.tel = 0;
+    this.tpan = { x: 0, z: 0 };
+    this.zoom = 1;
   }
   hit(x, y) {
     if (!this.view?.picks?.length) return null;
@@ -235,22 +314,32 @@ export class Stage {
     d.az += (d.taz - d.az) * Math.min(1, dt * 9);
     d.el += (d.tel - d.el) * Math.min(1, dt * 9);
     this.zoomed = (this.zoomed || 1) + ((this.zoom || 1) - (this.zoomed || 1)) * Math.min(1, dt * 9);
+    this.pan.x += (this.tpan.x - this.pan.x) * Math.min(1, dt * 12);
+    this.pan.z += (this.tpan.z - this.pan.z) * Math.min(1, dt * 12);
     if (this.view.turning && !calm.matches) d.taz = d.az = Math.sin((this.sway = (this.sway || 0) + dt * 0.07)) * 13;
-    const p = this.at,
-      el = Math.max(this.view.turning ? 7 : 12, Math.min(86, p.el + d.el)),
-      az = p.az + d.az;
-    this.cam.position.copy(this.dir(az, el)).multiplyScalar(p.dist * this.zoomed);
-    this.cam.position.x += p.x;
-    this.cam.position.y += p.y;
-    this.cam.position.z += p.z;
-    this.cam.lookAt(p.x, p.y, p.z);
-    this.aim();
-    this.cam.updateMatrixWorld();
+    this.place();
     const h = this.ptr && !this.move ? this.hit(this.ptr.x, this.ptr.y) : null;
-    this.renderer.domElement.style.cursor = h ? 'pointer' : 'grab';
+    if (this.renderer.domElement.style.cursor !== 'grabbing' || !this.ptr)
+      this.renderer.domElement.style.cursor = h ? 'pointer' : 'grab';
     this.view.hover?.(h);
     this.view.update(dt, this);
     this.render();
+  }
+  // the camera, from where it looks, your turning, your zoom and where you moved the map
+  place() {
+    const p = this.at,
+      d = this.drag,
+      el = Math.max(this.view.turning ? 7 : 12, Math.min(86, p.el + d.el)),
+      az = p.az + d.az,
+      x = p.x + this.pan.x,
+      z = p.z + this.pan.z;
+    this.cam.position.copy(this.dir(az, el)).multiplyScalar(p.dist * this.zoomed);
+    this.cam.position.x += x;
+    this.cam.position.y += p.y;
+    this.cam.position.z += z;
+    this.cam.lookAt(x, p.y, z);
+    this.aim();
+    this.cam.updateMatrixWorld();
   }
   render() {
     this.renderer.render(this.view.scene, this.cam);

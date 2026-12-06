@@ -1,3 +1,5 @@
+#include "../engine/learn/race.h"
+#include "../engine/ds/sorts.h"
 #include "../engine/ds/avl.h"
 #include "../engine/ds/graph.h"
 #include "../engine/ds/hashmap.h"
@@ -103,6 +105,33 @@ void testStructures() {
         CHECK(t.size() == 4 && t[0] == 2 && t[3] == 3);
         dag.addEdge(3, 2);
         CHECK(dag.topoOrder().size() < 4);
+    }
+    {   // the twelve sorts of the race and the speed test, on every kind of list
+        for (int which = 0; which < SORTS; which++)
+            for (int n : {0, 1, 2, 7, 40, 333})
+                for (int kind = 0; kind < 4; kind++) {
+                    Vec<int> a;
+                    for (int i = 0; i < n; i++) a.push(kind == 0 ? rnd(1000) : kind == 1 ? i : kind == 2 ? n - i : rnd(3));
+                    PlainTape t{a};
+                    sortWith(which, t);
+                    bool inOrder = true;
+                    for (int i = 1; i < n; i++) if (a[i - 1] > a[i]) inOrder = false;
+                    CHECK(inOrder);
+                }
+        Json j;
+        raceJson(j, 40, 0, 7, (1 << SORTS) - 1);
+        CHECK(j.str().size() > 1000);
+    }
+    {   // the six searches find every key that is there, and none that is not
+        for (int which = 0; which < FINDS; which++)
+            for (int n : {1, 2, 5, 64, 129}) {
+                Vec<int> a;
+                for (int i = 0; i < n; i++) a.push(1 + 3 * i + (which == 3 ? i * i : 0));
+                bool right = true;
+                for (int i = 0; i < n; i++) if (findIn(which, a, a[i]) != i) right = false;
+                for (int i = 0; i < n; i++) if (findIn(which, a, a[i] + 1) != -1 || findIn(which, a, 0) != -1) right = false;
+                CHECK(right);
+            }
     }
     {   // Stack
         Stack<int> s;

@@ -13,7 +13,12 @@ int n = 7;
 
 //@ op Give a room to | index=2 value=99 | O(n) | Make room, then drop the value in
 void insertAt(int index, int value) {
-    if (n == MAX || index < 0 || index > n) {
+    if (n == MAX) {
+        cout << "The array is full: all " << MAX << " rooms are used." << endl;
+        return;
+    }
+    if (index < 0 || index > n) {
+        cout << "Room " << index << " is not allowed. Use 0 to " << n << "." << endl;
         return;
     }
     for (int i = n; i > index; i--) {
@@ -26,6 +31,7 @@ void insertAt(int index, int value) {
 //@ op Empty a room | index=3 | O(n) | Everything after it moves one place left
 void deleteAt(int index) {
     if (index < 0 || index >= n) {
+        cout << "Room " << index << " is empty. Use 0 to " << n - 1 << "." << endl;
         return;
     }
     for (int i = index; i < n - 1; i++) {

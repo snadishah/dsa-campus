@@ -236,3 +236,117 @@ what: Write any small C++ program here. Everything that you build is drawn: vari
 how: Write your code on the right and press **Run my code**. Then go through it step by step, forwards and backwards. The button **Examples** has programs to start with.
 when: Use it for your lab work. If a pointer goes wrong, you see it at the moment when it happens.
 care: This small C++ has no templates, no inheritance and none of the ready containers such as `vector`. Here you build them yourself.
+
+@sorting2
+what: Seven more sorting methods. They all give the same result, but they work in very different ways.
+how: The yellow values are being compared, and the orange ones have just moved. Every time you press a method, the numbers are mixed up again.
+shellSort: Pick a big **gap**, half of the array. / Do insertion sort, but only on values that are `gap` boxes apart. / Halve the gap and repeat. The last round has gap 1, but by then almost everything is in place.
+combSort: Like bubble sort, but compare values that are `gap` boxes apart. / After every round make the gap smaller: `gap * 10 / 13`. / Small values at the end move to the front much faster than in bubble sort.
+cocktailSort: Go to the right and swap neighbours: the biggest value moves to the end. / Then go back to the left: the smallest value moves to the front. / Repeat until a round has no swap.
+gnomeSort: Look at the value at `at` and the one before it. / In order? Step forward. / Wrong order? Swap them and step back.
+oddEvenSort: Compare the pairs 1-2, 3-4, 5-6 ... and swap where needed. / Then compare the pairs 0-1, 2-3, 4-5 ... / Repeat until nothing changes. All pairs of one round could be done at the same time.
+heapSort: Turn the array into a max-heap: every parent is bigger than its children. / The biggest value is now in box 0. Swap it to the end. / Let the new top sink to its place, and repeat with one box less.
+radixSort: Sort by the last digit, using ten counters. / Then sort by the tens digit. Values with the same digit keep their order. / No two values are ever compared.
+when: Shell sort is quick and needs no extra memory. Heap sort is always O(n log n). Radix sort is very fast for numbers with few digits.
+care: Comb, cocktail, gnome and odd-even sort are still O(n²) in the worst case. They are here to show ideas, not for big data.
+
+@search2
+what: Four more ways to find a value in a **sorted** array. Binary search always looks in the middle. These look somewhere else, for a good reason.
+how: The array must be in order. The signs show the boxes that are being looked at.
+jumpSearch: Jump ahead in blocks of about √n boxes. / Stop at the first block whose last value is not smaller than the key. / Look at every box in that block.
+interpolationSearch: Guess where the key should be from its size: a small key is near the start, a big one near the end. / Look there. Too small? Go right. Too big? Go left. / On evenly spread values this needs very few looks.
+exponentialSearch: Look at box 1, 2, 4, 8, 16 ... until the value there is bigger than the key. / Now the key must be between the last two boxes. / Do binary search in that part.
+ternarySearch: Cut the part into three with two points, `m1` and `m2`. / Keep the third in which the key must be. / Repeat.
+when: Jump search is good when going back is slow. Interpolation search is good for evenly spread values, like roll numbers. Exponential search works even when you do not know where the array ends.
+care: All of them give wrong answers on an array that is not sorted. Ternary search is not faster than binary search: it looks twice in every round.
+
+@tricks
+what: Common ways to solve array questions in **one walk** through the array, O(n), instead of trying every pair, O(n²).
+how: Each button first puts suitable numbers into the array. The signs show the fingers (indexes) that move through it.
+pairSum: The numbers are sorted. Put `left` on the first box and `right` on the last. / Their sum is too small? Move `left` to the right. Too big? Move `right` to the left. / Stop when the sum is right or the fingers meet.
+kadane: Walk from left to right and keep a running `sum`. / If it is the best so far, remember it. / If `sum` drops below 0, start again from the next box: a negative start never helps.
+bestWindow: Add up the first `k` boxes. / Slide the window one box to the right: add the new box, subtract the box that leaves. / Remember the best sum.
+prefixSums: Box `i` becomes `a[i] + a[i - 1]`, the sum of everything up to it. / Afterwards the sum of any part is one subtraction.
+rotate: Reverse the whole array. / Reverse the first `k` boxes. / Reverse the rest. Now everything has moved `k` places to the right.
+removeDuplicates: The numbers are sorted, so equal values stand together. / `k` is the number of values kept. / A value that is not the same as the last kept one is copied to box `k`.
+dutchFlag: `lo`, `mid` and `hi` split the array into 0s, 1s, unknown and 2s. / A 0 is swapped to `lo`, a 2 is swapped to `hi`, a 1 stays. / One walk sorts the three colours.
+majority: Keep one candidate, `key`, and a `count`. / Same value: count up. Different value: count down. At 0, take a new candidate. / At the end, count once more to check that it really is in more than half of the boxes.
+when: Use these whenever the plain answer would compare every pair of boxes.
+care: Pair with a sum and remove duplicates only work on sorted arrays.
+
+@deque
+what: A deque (say "deck") is a **double-ended queue**. Values can join and leave at the front and at the back.
+how: Like the circular queue, it uses an array that goes round: after the last box comes box 0 again, and before box 0 comes the last box. `front` and `rear` show the two ends, and -1 means that it is empty.
+pushFront: Is it full? Then stop. / If it is empty, `front` and `rear` become 0. / Otherwise move `front` one box back: `(front - 1 + SIZE) % SIZE`. Write the value there.
+pushBack: Is it full? Then stop. / If it is empty, `front` and `rear` become 0. / Otherwise move `rear` one box on: `(rear + 1) % SIZE`. Write the value there.
+popFront: Is it empty? Then stop. / Take the value at `front`. / If it was the last one, both become -1. If not, `front` moves one box on.
+popBack: Is it empty? Then stop. / Take the value at `rear`. / If it was the last one, both become -1. If not, `rear` moves one box back.
+when: Use a deque when you need both ends: for example a list of recent steps that forgets the oldest ones.
+care: Adding `SIZE` before `% SIZE` matters: in C++, `-1 % 8` is -1, not 7.
+
+@lists2
+what: Well-known linked list questions. Most use **two pointers**: one that goes faster, or one that starts earlier.
+how: The arrows are the `next` pointers. The names next to the nodes show where the pointers are now.
+fromEnd: Move `fast` k nodes ahead. / Now move `slow` and `fast` together, one node each. / When `fast` falls off the end, `slow` is k nodes from the end.
+removeDuplicates: The list is sorted, so equal values are neighbours. / If the next node has the same value, skip it and delete it. / Otherwise move on.
+mergeLists: Look at the first node of both lists. / Take the smaller one and hang it at the end of the new list. / When one list is empty, hang the rest of the other one at the end.
+hasLoop: First the last node is joined back to node number `at`, so that there is a loop (-1 means no loop). / `slow` takes one step, `fast` takes two. / If there is a loop, `fast` catches `slow` from behind. If not, `fast` reaches the end.
+when: These come up in exams and job interviews, and in real programs that check memory.
+care: Always check `fast != nullptr` and `fast->next != nullptr` before taking two steps.
+
+@tree2
+what: Questions about a binary tree. The answer for a node is built from the answers of its two children.
+how: Each function calls itself on the left child and on the right child. A null pointer is the smallest case.
+postOrder: First visit the whole left side. / Then the whole right side. / Then print the node itself.
+countLeaves: An empty tree has 0 leaves. / A node without children is 1 leaf. / Otherwise: the leaves on the left plus the leaves on the right.
+mirror: Swap the left and the right child of the node. / Do the same for both children. / The tree becomes its mirror picture. It is no longer a search tree!
+smallest: The smallest key is as far left as possible. / The largest key is as far right as possible.
+lca: Both keys smaller than this node? Go left. / Both bigger? Go right. / Otherwise they split here: this node is their lowest common ancestor.
+isBst: Every node gets a lowest and a highest allowed key. / Going left, the node's key becomes the new highest. Going right, it becomes the new lowest. / One key outside its limits means: not a search tree.
+insert: Walk down: smaller keys go left, bigger keys go right. / Put the new key in the first empty place.
+when: Post-order is used to delete a tree or to work out a formula tree. LCA is used for family trees and folders.
+care: Checking only the direct children is not enough for isBst. Try Mirror and then Is it a search tree?
+
+@graphs2
+what: Three questions about a whole graph. The places are numbered 0 to 7, and a line is a road between two places.
+how: The rows under the graph show the lists of the code: **visited**, **group**, **parent** and **side**.
+components: Start at the first place that has no group yet. / Visit everything that can be reached from it: they all get the same group number. / Repeat. The number of groups is the number of separate parts.
+hasCycle: Walk depth first and remember from which place each place was reached (`parent`). / A road to a place that is already visited, and is not the parent, closes a cycle.
+twoColours: The start gets colour 0. / Every neighbour gets the other colour, breadth first. / If two neighbours get the same colour, it is impossible. That happens when there is a cycle of odd length, like a triangle.
+addRoad: Set the matrix to 1 in both directions.
+removeRoad: Set the matrix to 0 in both directions.
+when: Separate parts: islands in a network. Cycles: tasks that wait for each other. Two colours: splitting people into two teams where every pair that must be apart is apart.
+care: A graph can have two colours exactly when it has no cycle of odd length.
+
+@dp2
+what: Two table problems. Row `i` means: only the first `i` items (or coins) may be used. Column `c` means: the size of the bag (or the amount).
+how: Every box is worked out from boxes in the row above or further left in the same row, which are already filled.
+knapsack: Items have the weights 1, 3, 4, 5 and are worth 15, 50, 60, 90. / Box `[i][c]`: leave item i out (the box above), or take it (the box above and `weight` to the left, plus its worth). / Keep the bigger one. The answer is in the last row.
+fewestCoins: Coins are 1, 3 and 4. 99 means: not possible. / Box `[i][x]`: without coin i (the box above), or one more coin i (the box `coin` to the left in the same row, plus 1). / Keep the smaller one.
+waysToPay: Coins are 1, 3 and 4. There is 1 way to pay 0: no coins. / Box `[i][x]`: the ways without coin i, plus the ways that use coin i once more. / The answer is in the last row.
+when: Use it when choices overlap: trying all of them would repeat the same small questions again and again.
+care: For 6 with coins 1, 3, 4, taking the biggest coin first gives 4 + 1 + 1, three coins. The table finds 3 + 3, only two.
+
+@backtrack
+what: Backtracking builds an answer step by step. When the answer is complete, or a choice cannot work, it goes back one step and tries the next choice.
+how: Open the **Calls** picture: every call is one choice, and the calls form a tree.
+subsets: For item 1: leave it out, or take it. Then the same for item 2, and so on. / When every item has been decided, print the subset. / n items give 2ⁿ subsets.
+permutations: Choose the first letter in every possible way. / For each choice, put the remaining letters in every order. / n letters give n! orders.
+when: Use it for puzzles, timetables and anything where you must try combinations.
+care: It grows very fast: 10 items already give 1024 subsets and 3,628,800 orders.
+
+@infix
+what: We write sums as **infix**: the operator stands between the numbers, `a+b*c`. A computer prefers **postfix**: the operator comes after its numbers, `abc*+`. Then there are no brackets, and it can work from left to right.
+how: Letters go straight to the answer `out`. Operators wait on the stack. `*` and `/` are stronger than `+` and `-`.
+toPostfix: A letter goes straight to `out`. / `(` is pushed. `)` pops everything back to the `(`. / An operator first pops every operator on the stack that is at least as strong, then it is pushed. / At the end, pop what is left.
+reverseWord: Push every letter. / Pop them all: the last letter comes out first. / The word is turned around.
+when: Every calculator and every compiler does this when it reads a formula.
+care: The brackets never reach the answer. Postfix does not need them.
+
+@postfix
+what: A postfix sum such as `23*54*+` means (2 × 3) + (5 × 4). The numbers wait on a stack until an operator needs them.
+how: A digit is pushed. An operator pops two numbers, works them out, and pushes the answer. At the end one number is left: the result.
+evaluate: Read the text from left to right. / A digit is pushed. / An operator pops `right`, then `left`, and pushes `left op right`. / The last number on the stack is the answer.
+toBinary: Divide by 2 again and again, and push every remainder. / Pop them all: the last remainder is the first binary digit. / 13 gives 1101.
+when: The Java machine and many calculators work exactly like this. The same trick prints a number in any base.
+care: Pop `right` first and then `left`: for `-` and `/` the order matters. 9 2 - is 7, not -5.

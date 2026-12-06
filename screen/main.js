@@ -1,6 +1,6 @@
 // DSA Campus, the screen. One picture, one bar at the bottom, one panel at a time.
 import './style.css';
-import { $, add, button, el, icon, rich, saved } from './dom.js';
+import { $, add, button, el, icon, rich, saved, save } from './dom.js';
 import { engine, ready } from './engine.js';
 import { Stage } from './stage.js';
 import { CampusView } from './campus.js';
@@ -8,23 +8,17 @@ import { FloorView } from './floor.js';
 import { CodePanel } from './code.js';
 import { Player } from './place.js';
 import { Game } from './play.js';
-import {
-  builtPage,
-  closePage,
-  exercisesPage,
-  lessonsPage,
-  levelsPage,
-  racePage,
-  speedPage,
-  vivaPage,
-} from './pages.js';
+import { builtPage, closePage, exercisesPage, levelsPage, speedPage, vivaPage } from './pages.js';
 import { STARTERS } from './starters.js';
 import { Board } from './board.js';
 import { Explain, readTopics } from './explain.js';
 import { Task } from './task.js';
 import { Start } from './start.js';
+import { algorithmsPage, header, markHeader, nameOf, parentOf, structuresPage } from './nav.js';
+import { bigoPage, comparePage, racePage, searchRacePage } from './compare.js';
 
-const body = document.body,
+const HEAD = 56, // the bar at the top
+  body = document.body,
   WAYS = [
     ['Dijkstra', 'looks in all directions, nearest first'],
     ['A*', 'the same, but it prefers crossings that lie towards the goal'],
@@ -62,11 +56,15 @@ class App {
     this.campus = new CampusView(this, this.map);
     this.explain = new Explain(this);
     this.board = new Board();
+    this.board.onTurn = () => this.flat && this.player.step && this.picture(this.player.step, 0.6);
     this.code = new CodePanel(this);
     this.player = new Player(this);
+    this.grips();
     this.game = new Game(this);
     this.way = { from: this.target('Gate 1'), to: this.target('SEECS'), how: 0 };
     this.search();
+    this.trail = []; // the screens you came through, for Back
+    header(this);
     const at = location.hash.slice(1).split('/')[0];
     if (at !== 'play' && !this.place(at)) this.stage.show(this.campus);
     this.start = new Start(this);
@@ -112,14 +110,31 @@ class App {
     if (location.hash === '#' + to) this.route();
     else location.hash = to;
   }
+  // Back: to the screen you came from, or to the section this screen belongs to
   back() {
-    this.go(this.under || 'campus');
+    if (this.trail.length > 1) history.back();
+    else this.go(parentOf(this, location.hash.slice(1)));
+  }
+  get previous() {
+    const h = location.hash.slice(1);
+    return this.trail.length > 1 ? this.trail.at(-2) : parentOf(this, h);
   }
   enter(id) {
     this.go(id);
   }
+  // the same screen in another form (a tab, Diagram or 3D): Back does not stop there
+  swap(to) {
+    if (location.hash.slice(1) === to) return this.route();
+    history.replaceState(null, '', '#' + to);
+    this.trail[this.trail.length - 1] = to;
+    this.route();
+  }
   route() {
-    const [a, b, c] = location.hash.slice(1).split('/');
+    const h = location.hash.slice(1),
+      [a, b, c] = h.split('/');
+    if (this.trail.length > 1 && this.trail.at(-2) === h) this.trail.pop();
+    else if (this.trail.at(-1) !== h) this.trail.push(h);
+    markHeader(this, h);
     this.closePop();
     this.player.stop();
     this.game.stop();
@@ -127,17 +142,22 @@ class App {
     closePage();
     this.tip();
     const pages = {
-      topics: lessonsPage,
+      topics: structuresPage,
+      structures: structuresPage,
+      algorithms: algorithmsPage,
       exercises: exercisesPage,
       game: levelsPage,
       viva: vivaPage,
+      compare: comparePage,
       race: racePage,
+      searchrace: searchRacePage,
       speed: speedPage,
+      bigo: bigoPage,
       built: builtPage,
     };
     if (a && pages[a]) {
       if (!this.under) this.home();
-      pages[a](this);
+      pages[a](this, b);
       return;
     }
     if (this.task) {
@@ -167,11 +187,25 @@ class App {
     $('#crumbs').textContent = '';
     $('#tabs').hidden = true;
     $('#search').hidden = false;
+    this.mapKit();
     this.campusBar();
     this.layout();
     if (this.view !== this.campus) this.stage.show(this.campus);
     else this.stage.look(this.campus.pose(this.stage), 1.1);
     if (!start && !saved.seen) this.tip([rich('Click a blue sign to walk in.')], 'hello');
+  }
+  // zoom and move buttons for the map, and how to use the mouse
+  mapKit() {
+    if ($('#mapkit')) return;
+    const s = this.stage,
+      k = el('div', '', [
+        el('span', 'how', 'Drag to move · Right-drag to turn · Wheel to zoom'),
+        button('icon', icon('plus'), () => s.zoomBy(1 / 1.5), 'Zoom in'),
+        button('icon', icon('minus'), () => s.zoomBy(1.5), 'Zoom out'),
+        button('fit', 'Whole campus', () => s.reset(), 'Back to the whole campus'),
+      ]);
+    k.id = 'mapkit';
+    body.append(k);
   }
   campusBar() {
     const b = this.bar;
@@ -191,22 +225,6 @@ class App {
           pick('to'),
           button('main', 'Find the way', () => this.find(this.way.how)),
         ]),
-        el('span', 'gap'),
-        button('plain', 'Topics', () => this.go('topics')),
-        button('plain', 'Exercises', () => this.go('exercises')),
-        button('plain', 'Game', () => this.go('game')),
-        button('plain', 'Viva', () => this.go('viva')),
-        button('plain', ['More', icon('down')], e =>
-          this.pop(
-            e.currentTarget,
-            [
-              ['lab', 'Write your own C++', 'It is drawn while it runs'],
-              ['race', 'Sorting race', 'Six methods at the same time'],
-              ['speed', 'Speed test', 'Measured on your computer'],
-              ['built', 'How it is built', 'Which structure does what'],
-            ].map(([to, n, s]) => button('opt', [n, el('small', '', s)], () => this.go(to))),
-          ),
-        ),
       ]),
     );
   }
@@ -348,11 +366,13 @@ class App {
     this.crumbs(p.name, p.lessons.length > 1 ? '' : p.learn, lesson); // the tabs on the right name the lesson
     const tabs = p.lessons.map(id => [`${p.id}/${id}`, SHORT[id] || name(id), id === lesson]);
     if (p.id === 'ground') tabs.push(['race', 'Race'], ['speed', 'Speed test']);
+    if (p.id === 'exam') tabs.push(['searchrace', 'Race']);
     if (p.id === 'seecs') tabs.push(['lab', 'Write C++', lesson === 'lab']);
     const t = $('#tabs');
     t.textContent = '';
     t.hidden = tabs.length < 2;
-    for (const [to, n, on] of tabs) t.append(button(on ? 'on' : '', n, () => this.go(to)));
+    for (const [to, n, on] of tabs)
+      t.append(button(on ? 'on' : '', n, () => (to.includes('/') ? this.swap(to) : this.go(to))));
     if (keep) {
       if (this.fresh) this.showFresh(this.player.step.picture);
       this.layout();
@@ -388,7 +408,12 @@ class App {
       this.fly(fly);
       return;
     }
-    let o = null;
+    let o = null,
+      first = '';
+    if (moment?.startsWith('~')) {
+      first = moment.slice(1);
+      moment = '';
+    }
     try {
       if (moment) o = JSON.parse(decodeURIComponent(escape(atob(moment.replace(/-/g, '+').replace(/_/g, '/')))));
     } catch {
@@ -404,6 +429,7 @@ class App {
     this.layout();
     this.player.draw();
     if (o) this.player.restore(o);
+    else if (first) this.player.start(first);
   }
   // the line above the diagram: back, name, Diagram or 3D, and the two helpers for teachers
   plainTop(lesson, name) {
@@ -521,11 +547,12 @@ class App {
     const c = $('#crumbs');
     c.textContent = '';
     add(c, [
-      this.flat
-        ? button('', [icon('prev'), this.under.startsWith('exercise') ? 'Exercises' : 'Topics'], () =>
-            this.go(this.under.startsWith('exercise') ? 'exercises' : 'topics'),
-          )
-        : button('', [icon('prev'), 'Campus'], () => this.go('campus'), 'Back to the campus'),
+      button(
+        'back',
+        [icon('prev'), nameOf(this, this.previous)],
+        () => this.back(),
+        `Back to ${nameOf(this, this.previous)}`,
+      ),
       el('h2', '', [title, small ? el('small', '', small) : null]),
     ]);
     if (this.under.startsWith('exercise') || this.playing != null || lesson === undefined) return;
@@ -535,10 +562,10 @@ class App {
         button(
           this.flat ? 'on' : '',
           'Diagram',
-          () => this.go(`learn/${lesson}`),
+          () => this.swap(`learn/${lesson}`),
           'Boxes and arrows, as in a textbook',
         ),
-        button(this.flat ? '' : 'on', '3D', () => this.go(`${p.id}/${lesson}`), `The same step at ${p.name}`),
+        button(this.flat ? '' : 'on', '3D', () => this.swap(`${p.id}/${lesson}`), `The same step at ${p.name}`),
       ]),
     );
   }
@@ -620,8 +647,80 @@ class App {
     if (this.playing != null) this.game.act(a);
   }
 
+  /* ---------- panels that you can make wider or narrower ---------- */
+  grips() {
+    const make = (name, panel, from) => {
+      const g = el('div', 'grip');
+      g.setAttribute('role', 'separator');
+      g.setAttribute('aria-orientation', 'vertical');
+      g.title = 'Drag to make it wider or narrower. Double-click: back to normal.';
+      g.onpointerdown = e => {
+        e.preventDefault();
+        g.setPointerCapture(e.pointerId);
+        g.classList.add('on');
+        body.classList.add('sizing');
+        const r = $(panel).getBoundingClientRect(),
+          start = e.clientX,
+          w0 = r.width;
+        g.onpointermove = m => {
+          const w = Math.round(w0 + (m.clientX - start) * from),
+            most = innerWidth - (name === '--ew' ? this.code.width() : this.explain.width()) - 470; // the middle keeps room for its buttons
+          body.style.setProperty(name, `${Math.max(name === '--ew' ? 220 : 300, Math.min(most, w))}px`);
+          this.layout();
+        };
+        g.onpointerup = () => {
+          g.onpointermove = null;
+          g.classList.remove('on');
+          body.classList.remove('sizing');
+          saved.widths = { ...saved.widths, [name]: body.style.getPropertyValue(name) };
+          save();
+        };
+      };
+      g.ondblclick = () => {
+        body.style.removeProperty(name);
+        saved.widths = { ...saved.widths, [name]: '' };
+        save();
+        this.layout();
+      };
+      body.append(g);
+      return g;
+    };
+    for (const [k, v] of Object.entries(saved.widths || {})) if (v) body.style.setProperty(k, v);
+    this.grip = { left: make('--ew', '#explain', 1), right: make('--pw', '#panel', -1) };
+  }
+  placeGrips() {
+    // offset sizes leave out the slide-in animation, so the grip lands where the panel ends up
+    const put = (g, q, side) => {
+      const e = $(q),
+        on = e && !e.hidden && e.offsetWidth;
+      g.hidden = !on;
+      if (on)
+        Object.assign(g.style, {
+          left: `${e.offsetLeft + (side ? e.offsetWidth : 0) - 5}px`,
+          top: `${e.offsetTop + 18}px`,
+          height: `${e.offsetHeight - 36}px`,
+        });
+    };
+    put(this.grip.left, '#explain', 1);
+    put(this.grip.right, '#panel', 0);
+  }
+
   /* ---------- small things ---------- */
+  // a width dragged on a bigger window must still leave the middle its room
+  fitWidths() {
+    if (body.classList.contains('sizing')) return;
+    for (const name of ['--pw', '--ew']) {
+      const want = parseInt(saved.widths?.[name]);
+      if (!want) continue;
+      const other = name === '--ew' ? this.code.width() : this.explain.width();
+      body.style.setProperty(
+        name,
+        `${Math.max(name === '--ew' ? 220 : 300, Math.min(want, innerWidth - other - 470))}px`,
+      );
+    }
+  }
   layout() {
+    this.fitWidths();
     const inPlace =
         (this.flat || this.view instanceof FloorView) &&
         !body.classList.contains('starting') &&
@@ -634,12 +733,17 @@ class App {
     css.setProperty('--left', this.explain.width() + 'px');
     css.setProperty('--foot', (this.bar.offsetHeight || 64) + 30 + 'px');
     const b = this.bar.offsetHeight || 64,
-      start = body.classList.contains('starting');
+      start = body.classList.contains('starting'),
+      T = $('#tabs'),
+      // the tabs go under the name of the place when both do not fit on one line
+      low = !T.hidden && $('#crumbs').getBoundingClientRect().right + 12 > innerWidth - right - 18 - T.offsetWidth;
+    T.classList.toggle('low', low);
     this.stage.setInset(
       start
-        ? { left: 0, right: 0, top: innerHeight * 0.2, bottom: 0 }
-        : { left: 14, right: right + 4, top: inPlace ? ($('#tabs').hidden ? 74 : 84) : 14, bottom: b + 30 },
+        ? { left: 0, right: 0, top: HEAD + innerHeight * 0.2, bottom: 0 }
+        : { left: 14, right: right + 4, top: HEAD + (inPlace ? (T.hidden ? 74 : low ? 132 : 84) : 14), bottom: b + 30 },
     );
+    requestAnimationFrame(() => this.placeGrips());
     let o = $('#opencode');
     if (inPlace && !this.code.open && this.playing == null && !this.task) {
       if (!o) {
@@ -650,7 +754,7 @@ class App {
     } else o?.remove();
   }
   furniture() {
-    return ['#search', '#bar', '#tip', '#crumbs']
+    return ['#top', '#search', '#bar', '#tip', '#crumbs']
       .map(q => $(q))
       .filter(e => e && !e.hidden && e.offsetWidth)
       .map(e => {
@@ -691,9 +795,7 @@ class App {
     const k = e.key;
     if (k === 'Escape') {
       if (!$('#pop').hidden) return this.closePop();
-      if (!$('#page').hidden) return this.back();
-      if (!body.classList.contains('starting') && this.under && this.under !== 'campus')
-        return this.go(this.playing != null ? this.under : this.task ? 'exercises' : this.flat ? 'topics' : 'campus');
+      if (location.hash.slice(1)) this.back();
       return;
     }
     if (!$('#page').hidden) {
@@ -710,6 +812,24 @@ class App {
 }
 // which lesson shows the C++ of a level
 const SHORT = {
+  array: 'Array',
+  tricks: 'Techniques',
+  queue: 'Queue',
+  deque: 'Deque',
+  stack: 'Stack',
+  infix: 'To postfix',
+  postfix: 'Calculator',
+  search: 'Binary search',
+  search2: 'More searching',
+  sorting: 'Sorting',
+  sorting2: 'More sorting',
+  lists2: 'Tricks',
+  tree2: 'Tree problems',
+  graphs2: 'More graphs',
+  hanoi: 'Hanoi',
+  backtrack: 'Backtracking',
+  recursion: 'Recursion',
+  dp2: 'Knapsack',
   bst: 'Search tree',
   chaining: 'Chaining',
   probing: 'Probing',

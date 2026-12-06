@@ -48,6 +48,7 @@ void remove(int key) {
         cur = cur->next;
     }
     if (cur == nullptr) {
+        cout << "Car " << key << " is not here." << endl;
         return;
     }
     if (prev == nullptr) {

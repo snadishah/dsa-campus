@@ -226,6 +226,11 @@ static const char* gameJson() {
     if (level == TRAIL) { const TrailGame& g = *(TrailGame*)game; j.flag("loop", g.foundLoop()); }
     if (level == SEMESTER) j.put("semester", ((SemesterGame*)game)->semester);
     if (level == RADIO) j.put("message", ((RadioGame*)game)->message);
+    if (level == LINES) {                                // the two people at the front, for the buttons
+        const LinesGame& g = *(LinesGame*)game;
+        if (g.runs.size() > 0 && g.a < g.runs[0].size()) j.put("left", g.runs[0][g.a]);
+        if (g.runs.size() > 1 && g.b < g.runs[1].size()) j.put("right", g.runs[1][g.b]);
+    }
     j.name("picture");
     Json p;
     gamePicture(level, *game, chosen).write(p);
@@ -249,13 +254,34 @@ API const char* api_act(int a) {                        // a move by the player
         case TRAIL: if (a == 5) ((TrailGame*)game)->loop(); else if (a < 5) ((TrailGame*)game)->act((TrailGame::Do)a); break;
         case LINES: ((LinesGame*)game)->take(a); break;
         case BOOKS: ((BooksGame*)game)->go(a == 1); break;
-        case SHELVES: if (a >= 1000) { if (chosen >= 0) ((ShelvesGame*)game)->rotate(chosen, a == 1001); chosen = -1; } else chosen = chosen == a ? -1 : a; break;
+        case SHELVES: {
+            ShelvesGame& g = *(ShelvesGame*)game;
+            if (a >= 1000) {
+                if (chosen >= 0) g.rotate(chosen, a == 1001);
+                else { g.good = false; g.say = "First click the book you want to turn, then press Rotate."; }
+                chosen = -1;
+            } else if (a >= 0 && a < g.tree.size()) {
+                chosen = chosen == a ? -1 : a;
+                g.good = true;
+                int b = g.balance(a);
+                g.say = chosen < 0 ? Str("No book is chosen now.")
+                                   : text("Book ", g.tree[a].key, " is chosen. ", b > 1 ? "It leans to the left." : b < -1 ? "It leans to the right." : "It does not lean much itself.", " Now press Rotate left or Rotate right.");
+            }
+            break;
+        }
         case WARD: ((WardGame*)game)->swapUp(a); break;
         case PARKING: ((ParkingGame*)game)->pick(a); break;
         case SEMESTER: if (a >= 1000) ((SemesterGame*)game)->endSemester(); else ((SemesterGame*)game)->pick(a); break;
         case POWER: if (a >= 1000) ((PowerGame*)game)->switchOn(); else ((PowerGame*)game)->toggle(a); break;
         case SHUTTLE: ((ShuttleGame*)game)->settle(a); break;
-        case RADIO: if (chosen < 0) chosen = a; else { int b = chosen; chosen = -1; if (b != a) ((RadioGame*)game)->join(b, a); } break;
+        case RADIO: {
+            RadioGame& g = *(RadioGame*)game;
+            if (a < 0 || a >= g.piles.size()) break;
+            if (chosen < 0) { chosen = a; g.good = true; g.say = text("The pile of ", g.nodes[g.piles[a]].weight, " is chosen. Now click the pile to join it with."); }
+            else if (chosen == a) { chosen = -1; g.good = true; g.say = "Not chosen any more. Click two piles to join them."; }
+            else { int b = chosen; chosen = -1; g.join(b, a); }
+            break;
+        }
     }
     return gameJson();
 }
@@ -313,7 +339,8 @@ API const char* api_check(const char* id, const char* code) {
     }
     return send(j);
 }
-API const char* api_race(int n, int order, int seed) { Json j; raceJson(j, n, order, (unsigned)seed); return send(j); }
+API const char* api_race(int n, int order, int seed, int lanes) { Json j; raceJson(j, n, order, (unsigned)seed, lanes); return send(j); }
+API const char* api_hunt(int n, int spread, int missing, int seed) { Json j; searchJson(j, n, spread, missing != 0, (unsigned)seed); return send(j); }
 API const char* api_tests() {
     Json j;
     j.list();

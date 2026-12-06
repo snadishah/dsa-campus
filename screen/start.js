@@ -31,6 +31,7 @@ const DRAWN = {
     '<rect x="2" y="13" width="30" height="20" rx="3"/><path d="M22 13v20M28 23h12"/><path d="M36 18l5 5-5 5"/><rect x="44" y="13" width="30" height="20" rx="3"/><path d="M64 13v20"/>',
   write:
     '<path d="M4 8h30M12 18h44M12 28h24M4 38h16"/><path class="hot" d="M42 28h26"/><path class="hot" d="M62 35l8 8M70 35l-8 8"/>',
+  algo: '<path d="M6 40V30M18 40V24M30 40V18M42 40V12M54 40V6"/><path class="hot" d="M4 8h22M20 2l6 6-6 6"/>',
   walk: '<path d="M2 40h72M14 40V26h48v14M24 26c0-9 6-15 14-15s14 6 14 15M38 11V5M22 40v-8M30 40v-8M38 40v-8M46 40v-8M54 40v-8"/>',
   play: '<circle cx="38" cy="10" r="6"/><circle cx="20" cy="34" r="6"/><circle class="hot" cx="56" cy="34" r="6"/><path d="M34 15l-10 14M42 15l10 14"/>',
 };
@@ -50,15 +51,13 @@ export class Start {
     const choice = (to, art, name, text) => {
       const pic = el('span', 'art');
       pic.innerHTML = `<svg viewBox="0 0 76 46" aria-hidden="true">${art}</svg>`;
-      return button(to === 'topics' ? 'first' : '', [pic, el('b', '', name), el('small', '', text)], () => app.go(to));
+      return button(to === 'structures' ? 'first' : '', [pic, el('b', '', name), el('small', '', text)], () =>
+        app.go(to),
+      );
     };
     $('#ways').replaceChildren(
-      choice(
-        'topics',
-        DRAWN.learn,
-        'Learn a topic',
-        `${app.lessons.length - 1} topics, each with a diagram and C++ that runs line by line`,
-      ),
+      choice('structures', DRAWN.learn, 'Data structures', 'Arrays, lists, stacks, trees, hash tables and graphs'),
+      choice('algorithms', DRAWN.algo, 'Algorithms', 'Searching, sorting, graphs, recursion and more'),
       choice(
         'exercises',
         DRAWN.write,

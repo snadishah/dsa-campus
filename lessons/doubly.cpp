@@ -42,6 +42,7 @@ void addTail(int value) {
 //@ op Remove the last | | O(1) | tail->prev is right there
 void removeTail() {
     if (tail == nullptr) {
+        cout << "The list is empty." << endl;
         return;
     }
     Node* old = tail;
@@ -61,6 +62,7 @@ void removeValue(int value) {
         cur = cur->next;
     }
     if (cur == nullptr) {
+        cout << value << " is not in the list." << endl;
         return;
     }
     if (cur->prev != nullptr) {

@@ -56,6 +56,14 @@ static void lines(Picture& p, const LinesGame& g) {
             if (i == from) it.look = "now";
         }
     }
+    if (!g.won) {                                       // names at the end of each line, so that it is clear which is which
+        if (g.runs.size() > 1) {
+            p.sign("left line", -1.3 - (g.runs[0].size() - g.a) * 1.15 - 0.6, 0.6);
+            p.sign("right line", 1.3 + (g.runs[1].size() - g.b) * 1.15 + 0.6, 0.6);
+        }
+        p.sign("new line", g.out.empty() ? 0 : -(g.out.size() / 2.0) * 1.15 - 1, -3);
+        if (g.runs.size() > 2) p.sign("waiting", -(g.runs.size() - 3) * 2.2 - (g.runs[2].size() / 2.0) * 0.95 - 1, 4);
+    }
     for (int r = 2; r < g.runs.size(); r++)
         for (int i = 0; i < g.runs[r].size(); i++) body(id(g.runs[r][i]), ((r - 2) * 4.4 - (g.runs.size() - 3) * 2.2) + (i - (g.runs[r].size() - 1) / 2.0) * 0.95, 4, g.runs[r][i]).look = "off";
 }

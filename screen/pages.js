@@ -4,6 +4,7 @@ import { engine } from './engine.js';
 import { paintCode } from './code.js';
 import { stars } from './play.js';
 import { HOW_HARD } from './task.js';
+import { compareTabs } from './compare.js';
 
 const page = document.querySelector('#page'),
   still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -13,6 +14,10 @@ export function closePage() {
   page.hidden = true;
   page.textContent = '';
   speechSynthesis?.cancel?.();
+}
+export const alive = () => token; // changes when another page opens
+export function openPage(app, title, lead, extra = []) {
+  return open(app, title, lead, extra);
 }
 function open(app, title, lead, extra = []) {
   token++;
@@ -104,7 +109,7 @@ export function levelsPage(app) {
     box = open(
       app,
       'You are the algorithm',
-      `In every level you do by hand what the C++ does. You have three lives. ${n ? `You have ${n} of ${app.levels.length * 3} stars.` : ''}`,
+      `Every level is a small puzzle about one algorithm. **You are the algorithm**: you make each step by hand, the way the C++ would. Each level starts with a short **How to play**. You have 3 lives, and a wrong move costs one. Stuck? **Show me one move** does one step for you. ${n ? `You have ${n} of ${app.levels.length * 3} stars.` : ''}`,
     );
   box.append(
     el(
@@ -218,118 +223,6 @@ export function vivaPage(app) {
   next();
 }
 
-/* ---------- six ways to sort, at the same time ---------- */
-export function racePage(app) {
-  const box = open(
-      app,
-      'Sorting race',
-      'Six methods sort the same 40 people. Every compare and every move takes the same time. **Yellow** is compared, **orange** is moved, **green** is finished.',
-      [button('plain', 'Speed test', () => app.go('speed'))],
-    ),
-    me = token,
-    grid = el('div', 'race'),
-    bar = el('div', 'row');
-  let order = 0,
-    lanes = [],
-    going = false;
-  const ORDERS = ['Mixed up', 'Nearly sorted', 'Backwards', 'Few different'],
-    seg = el(
-      'div',
-      'seg',
-      ORDERS.map((o, i) =>
-        button(i ? '' : 'on', o, e => {
-          order = i;
-          for (const b of seg.children) b.classList.toggle('on', b === e.currentTarget);
-          deal();
-        }),
-      ),
-    ),
-    go = button('main', 'Start the race', () => {
-      if (going) deal();
-      else {
-        if (lanes[0].at) deal();
-        going = true;
-        go.textContent = 'Stop';
-      }
-    });
-  add(bar, [seg, el('span', 'push'), go]);
-  box.append(bar, grid);
-  const deal = () => {
-    going = false;
-    go.textContent = 'Start the race';
-    const r = engine.race(40, order, 1 + (Date.now() % 9999)),
-      most = Math.max(...r.start);
-    grid.textContent = '';
-    lanes = r.lanes.map(l => {
-      const c = el('canvas'),
-        info = el('span', 'score'),
-        place = el('b');
-      grid.append(el('section', '', [el('h3', '', [el('span', '', l.name), place]), c, info]));
-      return { ...l, a: [...r.start], most, at: 0, c, info, place, hot: [], sum: 0, n: l.ops.length / 3 };
-    });
-    lanes.forEach(draw);
-  };
-  const draw = l => {
-    const d = Math.min(2, devicePixelRatio),
-      w = l.c.clientWidth,
-      h = l.c.clientHeight;
-    if (l.c.width !== Math.round(w * d)) {
-      l.c.width = Math.round(w * d);
-      l.c.height = Math.round(h * d);
-    }
-    const g = l.c.getContext('2d');
-    g.setTransform(d, 0, 0, d, 0, 0);
-    g.clearRect(0, 0, w, h);
-    const s = w / l.a.length,
-      done = l.at >= l.n;
-    l.a.forEach((v, i) => {
-      const k = 8 + ((h - 10) * v) / l.most,
-        hot = l.hot.includes(i) && !done;
-      g.fillStyle = hot ? (l.kind ? '#f28c38' : '#ffc93c') : done ? '#3f9a63' : '#9db4cc';
-      g.beginPath();
-      g.roundRect(i * s + 1, h - k, s - 2, k + 4, 3);
-      g.fill();
-    });
-    l.info.textContent = `${l.at.toLocaleString('en')} steps${done ? '' : ''}`;
-  };
-  let last = performance.now(),
-    carry = 0,
-    finished = 0;
-  const longest = () => Math.max(...lanes.map(l => l.n));
-  const frame = now => {
-    if (me !== token) return;
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    if (going) {
-      if (!lanes.some(l => l.at)) finished = 0;
-      carry += (dt * longest()) / (still.matches ? 2 : 16);
-      const k = Math.floor(carry);
-      carry -= k;
-      for (const l of lanes) {
-        if (l.at >= l.n) continue;
-        for (let i = 0; i < k && l.at < l.n; i++, l.at++) {
-          const [t, a, b] = l.ops.slice(l.at * 3, l.at * 3 + 3);
-          if (t === 1) [l.a[a], l.a[b]] = [l.a[b], l.a[a]];
-          if (t === 2) l.a[a] = b;
-          l.hot = t === 2 ? [a] : [a, b];
-          l.kind = t;
-        }
-        if (l.at >= l.n) l.place.textContent = ['1st', '2nd', '3rd', '4th', '5th', '6th'][finished++];
-        draw(l);
-      }
-      if (lanes.every(l => l.at >= l.n)) {
-        going = false;
-        go.textContent = 'Race again';
-      }
-    }
-    requestAnimationFrame(frame);
-  };
-  deal();
-  requestAnimationFrame(frame);
-  racePage.lanes = () => lanes;
-  racePage.frame = frame;
-}
-
 /* ---------- real times, measured now on this computer ---------- */
 const COLOR = ['#d02c42', '#0a93a3', '#c97c00', '#3a52d6', '#0f8f57', '#b0388f'],
   time = ms =>
@@ -337,7 +230,9 @@ const COLOR = ['#d02c42', '#0a93a3', '#c97c00', '#3a52d6', '#0f8f57', '#b0388f']
       ? `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)} s`
       : ms >= 1
         ? `${ms.toFixed(ms < 10 ? 1 : 0)} ms`
-        : `${(ms * 1000).toFixed(ms < 0.01 ? 1 : 0)} µs`,
+        : ms >= 0.001
+          ? `${(ms * 1000).toFixed(ms < 0.01 ? 1 : 0)} µs`
+          : `${(ms * 1e6).toFixed(ms < 1e-5 ? 1 : 0)} ns`,
   far = ms =>
     ms < 60000
       ? time(ms)
@@ -346,14 +241,24 @@ const COLOR = ['#d02c42', '#0a93a3', '#c97c00', '#3a52d6', '#0f8f57', '#b0388f']
         : ms < 8.64e7
           ? `${Math.round(ms / 3.6e6)} hours`
           : `${Math.round(ms / 8.64e7)} days`;
-const GROW = { 'n²': n => n * n, 'n log n': n => n * Math.log2(n), n: n => n, 'log n': n => Math.log2(n), 1: () => 1 };
-export function speedPage(app, which = 0) {
+const GROW = {
+  'n²': n => n * n,
+  'n√n': n => n * Math.sqrt(n),
+  'n log n': n => n * Math.log2(n),
+  n: n => n,
+  '√n': n => Math.sqrt(n),
+  'log n': n => Math.log2(n),
+  'log log n': n => Math.log2(Math.log2(n)),
+  1: () => 1,
+};
+export function speedPage(app, pick) {
   const tests = engine.tests(),
+    which = Math.min(tests.length - 1, Math.max(0, +pick || 0)),
     box = open(
       app,
       'Speed test',
-      'These are not drawings. Our own C++ runs now, on your computer, and the clock measures it.',
-      [button('plain', 'Sorting race', () => app.go('race'))],
+      'These are not drawings. Our own C++ runs now, on your computer, and the clock measures it. Pick a test.',
+      [compareTabs(app, 'speed')],
     ),
     me = token,
     T = tests[which],
@@ -368,7 +273,7 @@ export function speedPage(app, which = 0) {
       el(
         'div',
         'seg',
-        tests.map((t, i) => button(i === which ? 'on' : '', t.name, () => speedPage(app, i))),
+        tests.map((t, i) => button(i === which ? 'on' : '', t.name, () => app.swap(`speed/${i}`))),
       ),
     ),
     el('div', 'chart', [plot, side]),
@@ -540,7 +445,7 @@ export function speedPage(app, which = 0) {
     setTimeout(() => {
       if (me !== token) return;
       const ms = engine.measure(which, i, Ns[k]);
-      data[i].push([Ns[k], Math.max(ms, 1e-5)]);
+      data[i].push([Ns[k], Math.max(ms, 1e-6)]);
       draw();
       run(i, ms > 900 ? 99 : k + 1);
     }, 12);

@@ -31,7 +31,8 @@ export const engine = {
   viva: (seed, saved) => json('viva', [N, S], [seed, saved]),
   question: t => json('question', [N], [t]),
   answer: i => !!call('answer', [N], [i], N),
-  race: (n, order, seed) => json('race', [N, N, N], [n, order, seed]),
+  race: (n, order, seed, lanes) => json('race', [N, N, N, N], [n, order, seed, lanes]),
+  hunt: (n, spread, missing, seed) => json('hunt', [N, N, N, N], [n, spread, missing, seed]),
   tests: () => json('tests'),
   measure: (t, l, n) => call('measure', [N, N, N], [t, l, n], N),
 };

@@ -43,6 +43,7 @@ void removeValue(int value) {
         cur = cur->next;
     }
     if (cur == nullptr) {
+        cout << value << " is not in the list." << endl;
         return;
     }
     if (prev == nullptr) {

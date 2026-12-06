@@ -38,6 +38,8 @@ const ICON = {
   first: '<path d="M18 5l-7 7 7 7M6 5v14"/>',
   last: '<path d="M6 5l7 7-7 7M18 5v14"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
   down: '<path d="M5 9l7 7 7-7"/>',
   check: '<path d="M4.5 12.5l5 5 10-11"/>',
   find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',

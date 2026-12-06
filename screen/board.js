@@ -1,6 +1,6 @@
 // The plain view: the same step as a drawing from a textbook, with boxes, circles and arrows.
 // The C++ says what there is and where it stands. Things that keep their id move to their new place.
-import { $, el } from './dom.js';
+import { $, button, el, icon } from './dom.js';
 
 const NS = 'http://www.w3.org/2000/svg',
   U = 50, // one step of the C++ picture in drawing units
@@ -49,7 +49,7 @@ const DRAW = {
   bar: (i, g, v) => {
     const h = (Math.max(0, i.size || 1) / v.most) * 165 + 6;
     g.append(
-      svg('rect', { class: 'col', x: -21.5, y: -32 - h, width: 43, height: h, rx: 4 }),
+      svg('rect', { class: 'col' + (v.growing ? ' grow' : ''), x: -21.5, y: -32 - h, width: 43, height: h, rx: 4 }),
       box(43, 43, 7),
       write(i.text || '', 0, 0, 't', fit(i.text, 38)),
     );
@@ -124,7 +124,9 @@ export class Board {
     this.items = svg('g');
     this.tags = svg('g');
     this.svg.append(this.lines, this.items, this.tags);
-    this.root.append(this.vars, this.svg);
+    this.root.append(this.vars, this.svg, this.tools());
+    this.user = { k: 1, x: 0, y: 0 }; // your own zoom and position, on top of the one that fits
+    this.hand();
     this.things = new Map();
     this.links = new Map();
     new ResizeObserver(() => this.frame(0)).observe(this.root);
@@ -133,11 +135,129 @@ export class Board {
   forget() {
     this.room = null;
     this.most = 1;
+    if (this.user) this.user = { k: 1, x: 0, y: 0 };
+  }
+
+  /* ---------- zoom in, zoom out, drag ---------- */
+  tools() {
+    const z = (k, name, tip) => button('icon', icon(name), () => this.zoom(k), tip);
+    this.shape = el('div', 'seg', [
+      button('', 'Boxes', () => this.turn('boxes'), 'Values in boxes'),
+      button('', 'Bars', () => this.turn('bars'), 'Values as bars: the taller, the bigger'),
+    ]);
+    this.kit = el('div', 'zoom', [
+      this.shape,
+      z(1 / 1.3, 'minus', 'Zoom out (-)'),
+      z(1.3, 'plus', 'Zoom in (+)'),
+      button('fit', 'Fit', () => this.zoom(0), 'Show all of it again (0)'),
+    ]);
+    return this.kit;
+  }
+  // which shape the row of values has; the lesson decides first, you can switch
+  setShape(native, can, lesson) {
+    if (lesson !== this.lesson) this.mode = ''; // every topic starts in its own shape
+    this.lesson = lesson;
+    this.native = native;
+    this.can = can;
+    this.mode = can ? this.mode || native : native;
+    this.shape.hidden = !can;
+    for (const b of this.shape.children) b.classList.toggle('on', b.textContent.toLowerCase() === this.mode);
+  }
+  turn(mode) {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    this.setShape(this.native, this.can, this.lesson);
+    this.growing = mode === 'bars';
+    this.room = null;
+    this.onTurn?.();
+    this.growing = false;
+  }
+  zoom(k, at = null) {
+    const u = this.user,
+      v = this.vb;
+    if (!k || !v) {
+      this.user = { k: 1, x: 0, y: 0 };
+      return this.apply();
+    }
+    const nk = Math.max(0.4, Math.min(6, u.k * k));
+    if (nk === u.k) return;
+    const p = at || { x: v.x + v.w / 2, y: v.y + v.h / 2 },
+      fx = (p.x - v.x) / v.w,
+      fy = (p.y - v.y) / v.h,
+      w = (v.w * u.k) / nk,
+      h = (v.h * u.k) / nk,
+      e = this.eye;
+    u.x = p.x - fx * w + w / 2 - (e.x + e.w / 2);
+    u.y = p.y - fy * h + h / 2 - (e.y + e.h / 2);
+    u.k = nk;
+    this.apply();
+  }
+  hand() {
+    const s = this.svg;
+    let down = null;
+    s.addEventListener(
+      'wheel',
+      e => {
+        e.preventDefault();
+        const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(s.getScreenCTM().inverse());
+        this.zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0022)), p);
+      },
+      { passive: false },
+    );
+    s.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      down = { x: e.clientX, y: e.clientY, ux: this.user.x, uy: this.user.y, k: this.vb.w / s.clientWidth };
+      s.setPointerCapture(e.pointerId);
+      s.classList.add('moving');
+    });
+    s.addEventListener('pointermove', e => {
+      if (!down) return;
+      const m = Math.max(this.vb.w / s.clientWidth, this.vb.h / s.clientHeight);
+      this.user.x = down.ux - (e.clientX - down.x) * m;
+      this.user.y = down.uy - (e.clientY - down.y) * m;
+      this.apply();
+    });
+    const up = () => {
+      down = null;
+      s.classList.remove('moving');
+    };
+    s.addEventListener('pointerup', up);
+    s.addEventListener('pointercancel', up);
+    s.addEventListener('dblclick', () => this.zoom(0));
+  }
+  // the part of the drawing that is shown: the one that fits, then your zoom and drag
+  apply() {
+    const e = this.eye;
+    if (!e) return;
+    const u = this.user,
+      w = e.w / u.k,
+      h = e.h / u.k,
+      x = e.x + e.w / 2 + u.x - w / 2,
+      y = e.y + e.h / 2 + u.y - h / 2;
+    this.vb = { x, y, w, h };
+    this.svg.setAttribute('viewBox', [x, y, w, h].map(n => n.toFixed(1)).join(' '));
+    this.kit.querySelector('.fit').disabled = u.k === 1 && !u.x && !u.y;
+  }
+  // boxes become bars and bars become boxes, in the row of the main array
+  reshape(p) {
+    if (!this.can || this.mode === this.native) return p;
+    const row = i => Math.abs(i.z) < 0.01 && /^-?\d+$/.test(i.text || '');
+    return {
+      ...p,
+      items: p.items.map(i =>
+        this.mode === 'bars' && i.kind === 'value' && row(i)
+          ? { ...i, kind: 'bar', size: +i.text }
+          : this.mode === 'boxes' && i.kind === 'bar'
+            ? { ...i, kind: 'value', size: 0 }
+            : i,
+      ),
+    };
   }
 
   // secs: how long things take to their new place
   show(p, secs = 0.4) {
     if (still.matches) secs = 0;
+    p = this.reshape(p);
     for (const i of p.items) if (i.kind === 'bar') this.most = Math.max(this.most, i.size || 1);
     const things = new Map(),
       at = new Map();
@@ -331,8 +451,14 @@ export class Board {
       r = this.room || [-100, -50, 100, 50],
       rw = r[2] - r[0] + 36,
       rh = r[3] - r[1] + 30,
-      scale = Math.min(w / rw, h / rh, document.body.classList.contains('class') ? 1.9 : 1.35);
-    return { x: (r[0] + r[2]) / 2 - w / scale / 2, y: (r[1] + r[3]) / 2 - h / scale / 2, w: w / scale, h: h / scale };
+      pad = 50, // the zoom buttons at the bottom
+      scale = Math.min(w / rw, (h - pad) / rh, document.body.classList.contains('class') ? 1.9 : 1.35);
+    return {
+      x: (r[0] + r[2]) / 2 - w / scale / 2,
+      y: (r[1] + r[3]) / 2 - (h - pad) / scale / 2,
+      w: w / scale,
+      h: h / scale,
+    };
   }
 
   /* ---------- moving ---------- */
@@ -369,7 +495,7 @@ export class Board {
     const to = this.view(),
       f = this.eye0 || to;
     this.eye = { x: mix(f.x, to.x), y: mix(f.y, to.y), w: mix(f.w, to.w), h: mix(f.h, to.h) };
-    this.svg.setAttribute('viewBox', [this.eye.x, this.eye.y, this.eye.w, this.eye.h].map(n => n.toFixed(1)).join(' '));
+    this.apply();
     if (k < 1) this.next = requestAnimationFrame(() => this.frame(0));
   }
   // an arrow from the edge of one thing to the edge of the other
