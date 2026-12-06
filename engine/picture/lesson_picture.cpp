@@ -509,11 +509,22 @@ private:
         for (const Leaf& l : t) if (l.depth > deep) deep = l.depth;
         auto X = [&](int i) { return t[i].x - w / 2; };
         auto Z = [&](int i) { return (t[i].depth - deep / 2.0) * pick(2, 1.5); };
+        // on the campus a name keeps its size however far away the camera is, so a crowded row
+        // of the same helper shows only what changes: (3, 3) under subsetsFrom(2, 3)
+        Vec<int> row;
+        for (const Leaf& l : t) { while (row.size() <= l.depth) row.push(0); row[l.depth]++; }
+        auto fn = [](const Str& s) { int k = s.find(Str("(")); return k < 0 ? s : s.sub(0, k); };
         for (int i = 0; i < t.size(); i++) {
             const Call& q = vm.calls[id[i]];
             bool finished = q.to >= 0 && q.to <= vm.at;
-            if (const int* up = i ? at.find(q.parent) : nullptr) { int p = *up; Link& l = pic.join(text("ask", i), X(p), Z(p), X(i), Z(i)); l.arrow = !finished; l.look = finished ? "done" : ""; }
-            Item& it = pic.add(text("call", i), "call", X(i), Z(i), q.label);
+            Str label = q.label;
+            if (const int* up = i ? at.find(q.parent) : nullptr) {
+                int p = *up;
+                Link& l = pic.join(text("ask", i), X(p), Z(p), X(i), Z(i)); l.arrow = !finished; l.look = finished ? "done" : "";
+                Str name = fn(q.label);
+                if (!flat && row[t[i].depth] >= 4 && name.size() < q.label.size() && name == fn(vm.calls[id[p]].label)) label = q.label.sub(name.size());
+            }
+            Item& it = pic.add(text("call", i), "call", X(i), Z(i), label);
             it.sub = finished ? (q.result.empty() ? Str("finished") : text("= ", q.result)) : id[i] == step.call ? Str("working") : Str("waiting");
             it.look = finished ? "done" : id[i] == step.call ? "now" : "";
         }

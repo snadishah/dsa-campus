@@ -28,6 +28,10 @@ const HEAD = 56, // the bar at the top
 class App {
   constructor() {
     this.bar = $('#bar');
+    // when the bar, a panel, the name or the tabs change size (longer text, class mode, a panel that
+    // grows after the other one closed), everything is placed again so that nothing covers anything
+    const watch = new ResizeObserver(() => this.code && this.explain && this.layout());
+    for (const q of ['#bar', '#panel', '#explain', '#crumbs', '#tabs']) watch.observe($(q));
     this.starters = STARTERS;
     this.stage = new Stage($('#stage'));
     this.map = engine.campus();
@@ -711,13 +715,28 @@ class App {
     if (body.classList.contains('sizing')) return;
     for (const name of ['--pw', '--ew']) {
       const want = parseInt(saved.widths?.[name]);
-      if (!want) continue;
+      if (!want) {
+        body.style.removeProperty(name); // a width squeezed for a smaller window comes back
+        continue;
+      }
       const other = name === '--ew' ? this.code.width() : this.explain.width();
       body.style.setProperty(
         name,
         `${Math.max(name === '--ew' ? 220 : 300, Math.min(want, innerWidth - other - 470))}px`,
       );
     }
+  }
+  // a small window: both panels give up some width, so that the middle keeps room for the picture and the buttons
+  squeeze() {
+    const E = $('#explain'),
+      P = this.code.box;
+    if (body.classList.contains('sizing') || E.hidden || P.hidden || !E.offsetWidth || !P.offsetWidth) return;
+    const short = 470 - (innerWidth - E.offsetWidth - P.offsetWidth - 56);
+    if (short <= 0) return;
+    const e = Math.max(220, E.offsetWidth - Math.ceil(short / 2)),
+      p = Math.max(320, P.offsetWidth - (short - (E.offsetWidth - e)));
+    if (e < E.offsetWidth) body.style.setProperty('--ew', `${e}px`);
+    if (p < P.offsetWidth) body.style.setProperty('--pw', `${p}px`);
   }
   layout() {
     this.fitWidths();
@@ -727,6 +746,7 @@ class App {
         this.under !== 'campus',
       E = $('#explain');
     E.hidden = !this.flat || !inPlace || this.teaching || (!this.explain.open && !this.task);
+    this.squeeze();
     const right = inPlace ? this.code.width() : 0,
       css = document.documentElement.style;
     css.setProperty('--right', right + 'px');
@@ -734,16 +754,8 @@ class App {
     css.setProperty('--foot', (this.bar.offsetHeight || 64) + 30 + 'px');
     const b = this.bar.offsetHeight || 64,
       start = body.classList.contains('starting'),
-      T = $('#tabs'),
-      // the tabs go under the name of the place when both do not fit on one line
-      low = !T.hidden && $('#crumbs').getBoundingClientRect().right + 12 > innerWidth - right - 18 - T.offsetWidth;
-    T.classList.toggle('low', low);
-    this.stage.setInset(
-      start
-        ? { left: 0, right: 0, top: HEAD + innerHeight * 0.2, bottom: 0 }
-        : { left: 14, right: right + 4, top: HEAD + (inPlace ? (T.hidden ? 74 : low ? 132 : 84) : 14), bottom: b + 30 },
-    );
-    requestAnimationFrame(() => this.placeGrips());
+      T = $('#tabs');
+    // with the code panel closed, its button takes the top right corner
     let o = $('#opencode');
     if (inPlace && !this.code.open && this.playing == null && !this.task) {
       if (!o) {
@@ -751,7 +763,23 @@ class App {
         o.id = 'opencode';
         body.append(o);
       }
-    } else o?.remove();
+    } else {
+      o?.remove();
+      o = null;
+    }
+    const corner = o ? o.offsetWidth + 10 : 0,
+      // the tabs go under the name of the place when both do not fit on one line
+      low =
+        !T.hidden && $('#crumbs').getBoundingClientRect().right + 12 > innerWidth - right - 18 - corner - T.offsetWidth;
+    T.classList.toggle('low', low);
+    body.classList.toggle('tabs-low', low);
+    css.setProperty('--tabs-right', right + 18 + (low ? 0 : corner) + 'px');
+    this.stage.setInset(
+      start
+        ? { left: 0, right: 0, top: HEAD + innerHeight * 0.2, bottom: 0 }
+        : { left: 14, right: right + 4, top: HEAD + (inPlace ? (T.hidden ? 74 : low ? 132 : 84) : 14), bottom: b + 30 },
+    );
+    requestAnimationFrame(() => this.placeGrips());
   }
   furniture() {
     return ['#top', '#search', '#bar', '#tip', '#crumbs']

@@ -9,6 +9,15 @@ import { KIND, LOOK, RING, PLACE, model } from './props.js';
 const ease = t => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2),
   mix = (a, b, t) => a + (b - a) * t;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
+// how much of a box (middle x, y and size w, h on the screen) lies on the boxes of a list
+const cover = (p, w, h, list) =>
+  list.reduce(
+    (s, r) =>
+      s +
+      Math.max(0, Math.min(p.x + w / 2, r.x + r.w / 2) - Math.max(p.x - w / 2, r.x - r.w / 2)) *
+        Math.max(0, Math.min(p.y + h / 2, r.y + r.h / 2) - Math.max(p.y - h / 2, r.y - r.h / 2)),
+    0,
+  );
 // how much room each kind needs on the floor: half width, half depth, height
 const ROOM = {
   counter: [1.7, 1.7, 1.8],
@@ -659,7 +668,7 @@ export class FloorView {
           dy = -t.h / 2 + 2;
         }
         put(t.tag, q, t.w, t.h, dx, dy);
-        boxes.push({ x: q.x + dx, y: q.y + dy, w: t.w, h: t.h });
+        boxes.push({ x: q.x + dx, y: q.y + dy, w: t.w, h: t.h, t });
         t.tag.style.opacity = t.born < 1 ? Math.max(0, t.born) : '';
       }
       if (t.num) {
@@ -678,6 +687,18 @@ export class FloorView {
         );
       }
     }
+    // names never cover each other: the one under the mouse wins, then the step that runs now,
+    // then the ones drawn first; a name that has no room waits until you point at its thing
+    const kept = [],
+      rank = b => (b.t === this.hot ? 2 : b.t.i.look === 'now' ? 1 : 0);
+    for (const b of [...boxes].sort((a, b) => rank(b) - rank(a))) {
+      const hit = kept.some(
+        r => Math.abs(b.x - r.x) < (b.w + r.w) / 2 - 1 && Math.abs(b.y - r.y) < (b.h + r.h) / 2 - 1,
+      );
+      b.t.tag.classList.toggle('hush', hit);
+      if (!hit) kept.push(b);
+    }
+    const said = []; // numbers on the links do not cover each other either
     for (const q of this.links.values()) {
       const busy = q.t < 1 || q.grow < 1 || q.fresh;
       if (q.t < 1) {
@@ -697,19 +718,23 @@ export class FloorView {
         }
         const [ax, az, bx, bz] = q.now,
           at = t => S.project(mix(ax, bx, t), 0.05, mix(az, bz, t)),
-          free = p =>
-            !boxes.some(r => Math.abs(p.x - r.x) < (q.w + r.w) / 2 + 2 && Math.abs(p.y - r.y) < (q.h + r.h) / 2 + 2); // not under a name
-        let p = at(q.spot ?? 0.5);
-        if (!free(p))
-          for (const t of [0.5, 0.42, 0.58, 0.35, 0.65, 0.28, 0.72]) {
-            const n = at(t);
-            if (free(n)) {
+          over = p => cover(p, q.w + 4, q.h + 4, [...kept, ...said]); // not on a name or on another number
+        let p = at(q.spot ?? 0.5),
+          least = over(p);
+        // somewhere else along the link, where it covers nothing or else the least
+        if (least > 0)
+          for (const t of [0.5, 0.42, 0.58, 0.35, 0.65, 0.28, 0.72, 0.21, 0.79, 0.15, 0.85]) {
+            const n = at(t),
+              o = over(n);
+            if (o < least) {
+              least = o;
               q.spot = t;
               p = n;
-              break;
+              if (!o) break;
             }
           }
         put(q.tag, p, q.w, q.h, 0, 0);
+        said.push({ x: p.x, y: p.y, w: q.w, h: q.h });
       }
     }
     for (const q of this.signs.values()) {
@@ -720,21 +745,28 @@ export class FloorView {
         q.w = q.tag.offsetWidth;
         q.h = q.tag.offsetHeight;
       }
-      // under the thing, or beside it when a name is in the way
+      // under the thing, or beside it when a name is in the way, or wherever it covers the least
       const under = S.project(q.x, 0.03, q.z),
         mid = S.project(q.x, 0.25, q.z - 0.95),
-        free = p => !boxes.some(r => Math.abs(p.x - r.x) < (q.w + r.w) / 2 && Math.abs(p.y - r.y) < (q.h + r.h) / 2);
-      const ways = [
+        around = [...kept, ...said],
+        ways = [
           { x: under.x, y: under.y + 12 + q.s.slot * 28 },
           { x: mid.x + 34 + q.w / 2, y: mid.y },
           { x: mid.x - 34 - q.w / 2, y: mid.y },
           { x: under.x, y: under.y + 40 + q.s.slot * 28 },
+          { x: under.x + 30 + q.w / 2, y: under.y + 14 },
+          { x: under.x - 30 - q.w / 2, y: under.y + 14 },
+          { x: under.x, y: under.y + 68 + q.s.slot * 28 },
         ],
-        n = Math.max(0, ways.findIndex(free)),
+        costs = ways.map(p => cover(p, q.w, q.h, around)),
+        n = costs.indexOf(Math.min(...costs)),
         p = ways[n];
       q.tag.classList.toggle('under', n > 0 || q.s.slot > 0);
       put(q.tag, p, q.w, q.h, 0, 0);
-      boxes.push({ x: p.x, y: p.y, w: q.w, h: q.h });
+      // a pointer has no room anywhere: the name it covers hides until you point at its thing
+      const me = { x: p.x, y: p.y, w: q.w, h: q.h };
+      if (costs[n] > 0) for (const b of kept) if (b.t && cover(b, b.w, b.h, [me]) > 0) b.t.tag.classList.add('hush');
+      kept.push(me);
     }
   }
 }

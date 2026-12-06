@@ -353,7 +353,7 @@ body.starting #crumbs {
 #tabs {
   position: fixed;
   top: calc(var(--head) + 14px);
-  right: calc(var(--right, 0px) + 18px);
+  right: var(--tabs-right, calc(var(--right, 0px) + 18px));
   display: flex;
   background: #fff;
   border-radius: 10px;
@@ -1570,7 +1570,7 @@ body.starting #bar {
   }
 }
 @media (max-width: 1240px) {
-  #panel {
+  body {
     --pw: 420px;
   }
   .sentence {
@@ -3001,4 +3001,34 @@ table.sheet .link:hover {
 }
 .op label:last-child {
   padding-right: 8px;
+}
+
+/* a name with no room on the 3D floor hides until you point at its thing */
+.tags > .hush {
+  opacity: 0 !important;
+}
+.tags > .hot {
+  z-index: 1;
+}
+
+/* tabs on their own line: the diagram starts below them */
+body.tabs-low #board {
+  top: calc(var(--head) + 124px);
+}
+
+/* a short window: the words under the picture take less room, so the picture keeps more */
+@media (max-height: 700px), (max-width: 1100px) {
+  body:not(.class) #bar.place .words p {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  body:not(.class) #bar.place .words {
+    padding-top: 11px;
+    min-height: 54px;
+  }
+}
+
+/* while "How to play" is open, the bar under the game waits: the card has its own buttons */
+body:has(#how) #bar {
+  visibility: hidden;
 }

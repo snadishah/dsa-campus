@@ -56,7 +56,14 @@ const DRAW = {
   },
   node: (i, g) => {
     g.append(svg('circle', { r: 21 }), write(i.text || '', 0, 0, 't', fit(i.text, 34, 18)));
-    if (i.sub) g.append(i.leaf ? write(i.sub, 0, 32, 'sub', 13) : write(i.sub, 27, 5, 'sub', 13, 'start'));
+    if (i.sub)
+      g.append(
+        i.leaf
+          ? write(i.sub, 0, 32, 'sub', 13)
+          : i.cramped
+            ? write(i.sub, 7, 52, 'sub', 13, 'start') // the next node leaves no room on the right: beside the line down
+            : write(i.sub, 27, 5, 'sub', 13, 'start'),
+      );
   },
   box: (i, g) => {
     g.append(
@@ -263,12 +270,20 @@ export class Board {
       at = new Map();
     // below the end of a tree is room for a small text, next to it often not
     const upper = new Set(p.links.map(l => (l.az < l.bz ? [l.ax, l.az] : [l.bx, l.bz]).map(v => v.toFixed(2)).join()));
+    // the small word next to a node goes under it when the next node in the row leaves no room
+    const nodes = p.items.filter(i => i.kind === 'node');
+    for (const i of nodes)
+      i.cramped =
+        !!i.sub &&
+        nodes.some(
+          o => o !== i && Math.abs(o.z - i.z) < 0.05 && o.x > i.x && (o.x - i.x) * U < 42 + i.sub.length * 8 + 13,
+        );
     for (const i of p.items) {
       i.leaf = i.kind === 'node' && i.sub && !upper.has([i.x, i.z].map(v => v.toFixed(2)).join());
       const id = i.id,
         x = i.x * U,
         y = i.z * U,
-        key = [i.kind, i.text, i.sub, i.look, i.size, i.leaf, this.most].join('|');
+        key = [i.kind, i.text, i.sub, i.look, i.size, i.leaf, i.cramped, this.most].join('|');
       let t = this.things.get(id);
       if (!t || t.kind !== i.kind) {
         if (t) t.g.remove();
@@ -285,10 +300,10 @@ export class Board {
       }
       t.to = { x, y, o: i.look === 'off' ? 0.42 : 1 };
       t.half = i.kind === 'disk' ? [22 + (i.size || 1) * 12, 13] : SIZE[i.kind] || SIZE.cell;
-      t.low = i.sub && (i.leaf || ['cell', 'box', 'box2', 'peg'].includes(i.kind)) ? 20 : 0;
+      t.low = i.cramped ? 36 : i.sub && (i.leaf || ['cell', 'box', 'box2', 'peg'].includes(i.kind)) ? 20 : 0;
       t.high = i.kind === 'bar' ? 177 : i.kind === 'peg' ? (i.size || 4) * 28 + 22 : 0;
       t.wide = i.kind === 'name' ? i.text.length * 9.6 : i.kind === 'slot' ? 18 : 0;
-      t.after = i.kind === 'node' && i.sub && !i.leaf ? i.sub.length * 8 + 13 : 0;
+      t.after = i.kind === 'node' && i.sub && !i.leaf && !i.cramped ? i.sub.length * 8 + 13 : 0;
       t.flip = false;
       things.set(id, t);
       const spot = `${x.toFixed(0)},${y.toFixed(0)}`;
