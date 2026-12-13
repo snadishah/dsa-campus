@@ -3,3 +3,4 @@ build/
 dist/engine.js
 .DS_Store
 graphify-out/
+.cache/

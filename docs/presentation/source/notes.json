@@ -1,0 +1,10 @@
+{
+ "title": "SPEAKER 1: SYED MUHAMMAD NADEY ALI  (0:00 to 0:08)\n\nAssalam-o-alaikum. We are Nadey, Maarij, Abdullah and Shayyan, and this is DSA Campus.",
+ "story": "SPEAKER 1: SYED MUHAMMAD NADEY ALI  (0:08 to 0:26)\n\nIn 2007, Barack Obama visited Google and was asked how to sort a million numbers. He said: “I think the bubble sort would be the wrong way to go.” Was he right? Keep that in mind.",
+ "lesson": "SPEAKER 2: MAARIJ MOEEN  (0:28 to 0:43)\n\nDSA Campus has thirty-six lessons, from arrays to graphs. Each one shows a short explanation, a picture and the C++ code, and you watch them move together, step by step.",
+ "campus": "SPEAKER 2: MAARIJ MOEEN  (0:43 to 0:56)\n\nWith one click, the same data moves onto our own NUST campus in 3D. Here the queue is a line of students at the C2 Cafe.",
+ "exercise": "SPEAKER 3: ABDULLAH FARHAN  (0:58 to 1:12)\n\nWatching is not enough, so we added twelve exercises. You write the code yourself, and the checker shows you the exact case where it goes wrong.",
+ "game": "SPEAKER 3: ABDULLAH FARHAN  (1:12 to 1:26)\n\nAnd there is a game with twelve levels, where you are the algorithm. Here you drive the NUST shuttle, and you must always pick the nearest stop first.",
+ "answer": "SPEAKER 4: SHAYYAN AHMAD SIDDIQUE  (1:28 to 1:44)\n\nSo, was Obama right? We sorted a million numbers in DSA Campus. Bubble sort took fifty-one minutes. Merge sort took about a tenth of a second. So yes, he was right.",
+ "end": "SPEAKER 4: SHAYYAN AHMAD SIDDIQUE  (1:44 to 1:59)\n\nScan the code to try DSA Campus yourself. And the f in the corner? It counted down like recursion, and f of zero is the base case. Thank you!"
+}

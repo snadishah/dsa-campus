@@ -1,0 +1,6 @@
+// node docs/presentation/source/make.mjs   writes DSA-Campus-slides.html, .pdf, .pptx and DSA-Campus-script.pdf again (the clips are in .cache/deck-media, filmed by film.mjs)
+import { execFileSync } from 'node:child_process'; import { existsSync, mkdirSync, rmSync } from 'node:fs';
+const S = 'docs/presentation/source/', M = '.cache/deck-media', F = 'node_modules/@fontsource', O = 'docs/presentation/DSA-Campus-slides', P = '.cache/ppt/env/bin/python', run = (f, ...a) => execFileSync('node', [S + f, ...a], { stdio: 'inherit' });
+run('notes.mjs'); run('build.mjs'); rmSync('.cache/deck-shots', { recursive: true, force: true }); run('offline.mjs', M, O + '.html'); run('preview.mjs', '.cache/deck-shots', '99', O + '.pdf'); run('script-pdf.mjs', '.cache/deck-shots', 'docs/presentation/DSA-Campus-script.pdf');
+if (!existsSync(P)) console.log('PowerPoint skipped. First: python3 -m venv .cache/ppt/env && .cache/ppt/env/bin/pip install python-pptx fonttools brotli');
+else { mkdirSync('.cache/ppt', { recursive: true }); run('measure.mjs', '.cache/ppt/measure.json'); execFileSync(P, [S + 'powerpoint.py', '.cache/ppt/measure.json', S, M, F, O + '.pptx'], { stdio: 'inherit', env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } }); }
