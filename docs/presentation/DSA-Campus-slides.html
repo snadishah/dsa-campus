@@ -7,8 +7,6 @@
 :root{--page:#e9eef3;--ink:#12233a;--soft:#4d5d72;--line:#cfd8e3;--card:#fbfcfd;--navy:#0a3d7c;--blue:#11559f;--pale:#e2ecf8;--yellow:#ffc93c;--orange:#ff9d45;--green:#1d7d4c;--red:#c0392b;--night:#0b1a30;--light:#e8eef7;--mist:#a9bcd6}
 body{font-family:'Atkinson Hyperlegible Next',Arial,sans-serif;font-size:32px;line-height:1.3;color:var(--ink)}
 section{padding:128px;background:var(--page);color:var(--ink)}
-.night{background:var(--night);color:var(--light)}
-.board{background:var(--navy);color:var(--light)}
 h1{font-size:60px;font-weight:700;line-height:1.1}
 h2{font-size:60px;font-weight:700;line-height:1.1;letter-spacing:-0.5px}
 h3{font-size:40px;font-weight:700;line-height:1.15}
@@ -29,13 +27,13 @@ p{font-size:32px;font-weight:400;line-height:1.3}
 .course{font-size:27px;color:var(--soft);line-height:1.35}
 .left{width:440px}
 .wide{width:860px;display:flex;flex-direction:column}
-.million{font-size:160px;font-weight:700;line-height:1;color:var(--yellow);letter-spacing:-3px;white-space:nowrap}
-.date{font-size:40px;font-weight:700;color:var(--mist);margin-top:28px;margin-bottom:52px}
-.quote{margin-top:56px;background:#14284a;border-radius:18px;padding:30px 36px 28px}
-.quote-text{font-size:40px;font-weight:700;line-height:1.25;color:var(--yellow)}
-.quote-who{font-size:28px;color:var(--mist);margin-top:12px}
+.million{font-size:160px;font-weight:700;line-height:1;color:var(--navy);letter-spacing:-3px;white-space:nowrap}
+.date{font-size:40px;font-weight:700;color:var(--soft);margin-top:28px;margin-bottom:52px}
+.quote{margin-top:56px;background:var(--card);border-radius:18px;padding:30px 36px 28px}
+.quote-text{font-size:40px;font-weight:700;line-height:1.25;color:var(--navy)}
+.quote-who{font-size:28px;color:var(--soft);margin-top:12px}
 .art{position:absolute;left:1072px;top:280px;width:720px;height:600px}
-.source{position:absolute;left:128px;bottom:64px;width:1400px;font-size:24px;line-height:1.2;color:var(--mist)}
+.source{position:absolute;left:128px;bottom:64px;width:1400px;font-size:24px;line-height:1.2;color:var(--soft)}
 .side{position:absolute;left:128px;top:330px;width:500px;display:flex;flex-direction:column}
 .count{display:flex;align-items:baseline;gap:18px;margin-bottom:24px}
 .big{font-size:84px;font-weight:700;line-height:1;color:var(--navy)}
@@ -66,20 +64,19 @@ p{font-size:32px;font-weight:400;line-height:1.3}
 .runners{display:flex;flex-direction:column;gap:48px;margin-top:120px}
 .runner{display:flex;align-items:center;gap:40px;height:120px}
 .r-name{width:380px;font-size:52px}
-.r-time{width:320px;font-size:80px;font-weight:700;line-height:1;color:var(--light);white-space:nowrap}
-.slow .r-time{color:#ff8a7a}
-.best .r-time,.best h3{color:var(--yellow)}
+.r-time{width:320px;font-size:80px;font-weight:700;line-height:1;color:var(--ink);white-space:nowrap}
+.slow .r-time,.slow h3{color:var(--red)}
+.best .r-time,.best h3{color:var(--green)}
 .r-track{width:760px;height:34px}
 .r-bar{height:34px;border-radius:6px;background:#8fb2e3}
-.slow .r-bar{background:#ff8a7a}
-.best .r-bar{background:var(--yellow)}
-.scale{font-size:30px;color:var(--mist);margin-top:72px}
-.edge{position:absolute;left:40px;top:40px;width:1828px;height:988px;border:6px solid #f4f7fb;border-radius:36px}
+.slow .r-bar{background:var(--red)}
+.best .r-bar{background:var(--green)}
+.scale{font-size:30px;color:var(--soft);margin-top:72px}
 .end{display:flex;justify-content:space-between;align-items:center;height:824px}
 .end-text{width:1040px;display:flex;flex-direction:column}
-.end-title{font-size:120px;line-height:1.05;letter-spacing:-2px}
+.end-title{font-size:120px;line-height:1.05;letter-spacing:-2px;color:var(--navy)}
 .end-what{font-size:44px;line-height:1.35;margin-top:28px}
-.url{font-size:50px;font-weight:700;line-height:1.2;margin-top:56px;color:var(--yellow);white-space:nowrap}
+.url{font-size:50px;font-weight:700;line-height:1.2;margin-top:56px;color:var(--navy);white-space:nowrap}
 .plate{margin-top:72px;background:var(--yellow);border-radius:12px;padding:18px 30px 12px;align-self:flex-start}
 .plate-text{font-size:44px;font-weight:700;line-height:1.15;color:var(--ink);white-space:nowrap}
 .qr{background:var(--card);border-radius:24px;padding:24px}
@@ -109,14 +106,14 @@ p{font-size:32px;font-weight:400;line-height:1.3}
 
 </section>
 
-<section id="story" class="night" data-transition="fade">
+<section id="story" class="day" data-transition="fade">
 <div class="left wide">
 <p class="million">1,000,000</p>
 <p class="date">2007, at Google</p>
 <h2>How do you sort<br>a million numbers?</h2>
 <div class="quote a3"><p class="quote-text">“I think the bubble sort would be the wrong way to go.”</p><p class="quote-who">Barack Obama</p></div>
 </div>
-<svg class="art a2" aria-label="Thirty bars of different heights. Two neighbours are yellow: bubble sort compares them and swaps them if they are in the wrong order" width="720" height="600" viewBox="0 0 720 600"><rect x="0" y="510" width="18" height="90" rx="4" fill="#33507a"/><rect x="24" y="77" width="18" height="523" rx="4" fill="#33507a"/><rect x="48" y="374" width="18" height="226" rx="4" fill="#33507a"/><rect x="72" y="411" width="18" height="189" rx="4" fill="#33507a"/><rect x="96" y="167" width="18" height="433" rx="4" fill="#33507a"/><rect x="120" y="260" width="18" height="340" rx="4" fill="#33507a"/><rect x="144" y="355" width="18" height="245" rx="4" fill="#33507a"/><rect x="168" y="157" width="18" height="443" rx="4" fill="#33507a"/><rect x="192" y="155" width="18" height="445" rx="4" fill="#33507a"/><rect x="216" y="255" width="18" height="345" rx="4" fill="#33507a"/><rect x="240" y="188" width="18" height="412" rx="4" fill="#33507a"/><rect x="264" y="211" width="18" height="389" rx="4" fill="#33507a"/><rect x="288" y="126" width="18" height="474" rx="4" fill="#33507a"/><rect x="312" y="396" width="18" height="204" rx="4" fill="#ffc93c"/><rect x="336" y="334" width="18" height="266" rx="4" fill="#ffc93c"/><rect x="360" y="177" width="18" height="423" rx="4" fill="#33507a"/><rect x="384" y="182" width="18" height="418" rx="4" fill="#33507a"/><rect x="408" y="485" width="18" height="115" rx="4" fill="#33507a"/><rect x="432" y="189" width="18" height="411" rx="4" fill="#33507a"/><rect x="456" y="290" width="18" height="310" rx="4" fill="#33507a"/><rect x="480" y="76" width="18" height="524" rx="4" fill="#33507a"/><rect x="504" y="131" width="18" height="469" rx="4" fill="#33507a"/><rect x="528" y="452" width="18" height="148" rx="4" fill="#33507a"/><rect x="552" y="269" width="18" height="331" rx="4" fill="#33507a"/><rect x="576" y="76" width="18" height="524" rx="4" fill="#33507a"/><rect x="600" y="186" width="18" height="414" rx="4" fill="#33507a"/><rect x="624" y="207" width="18" height="393" rx="4" fill="#33507a"/><rect x="648" y="239" width="18" height="361" rx="4" fill="#33507a"/><rect x="672" y="81" width="18" height="519" rx="4" fill="#33507a"/><rect x="696" y="83" width="18" height="517" rx="4" fill="#33507a"/></svg>
+<svg class="art a2" aria-label="Thirty bars of different heights. Two neighbours are dark blue: bubble sort compares them and swaps them if they are in the wrong order" width="720" height="600" viewBox="0 0 720 600"><rect x="0" y="510" width="18" height="90" rx="4" fill="#c5d4e8"/><rect x="24" y="77" width="18" height="523" rx="4" fill="#c5d4e8"/><rect x="48" y="374" width="18" height="226" rx="4" fill="#c5d4e8"/><rect x="72" y="411" width="18" height="189" rx="4" fill="#c5d4e8"/><rect x="96" y="167" width="18" height="433" rx="4" fill="#c5d4e8"/><rect x="120" y="260" width="18" height="340" rx="4" fill="#c5d4e8"/><rect x="144" y="355" width="18" height="245" rx="4" fill="#c5d4e8"/><rect x="168" y="157" width="18" height="443" rx="4" fill="#c5d4e8"/><rect x="192" y="155" width="18" height="445" rx="4" fill="#c5d4e8"/><rect x="216" y="255" width="18" height="345" rx="4" fill="#c5d4e8"/><rect x="240" y="188" width="18" height="412" rx="4" fill="#c5d4e8"/><rect x="264" y="211" width="18" height="389" rx="4" fill="#c5d4e8"/><rect x="288" y="126" width="18" height="474" rx="4" fill="#c5d4e8"/><rect x="312" y="396" width="18" height="204" rx="4" fill="#0a3d7c"/><rect x="336" y="334" width="18" height="266" rx="4" fill="#0a3d7c"/><rect x="360" y="177" width="18" height="423" rx="4" fill="#c5d4e8"/><rect x="384" y="182" width="18" height="418" rx="4" fill="#c5d4e8"/><rect x="408" y="485" width="18" height="115" rx="4" fill="#c5d4e8"/><rect x="432" y="189" width="18" height="411" rx="4" fill="#c5d4e8"/><rect x="456" y="290" width="18" height="310" rx="4" fill="#c5d4e8"/><rect x="480" y="76" width="18" height="524" rx="4" fill="#c5d4e8"/><rect x="504" y="131" width="18" height="469" rx="4" fill="#c5d4e8"/><rect x="528" y="452" width="18" height="148" rx="4" fill="#c5d4e8"/><rect x="552" y="269" width="18" height="331" rx="4" fill="#c5d4e8"/><rect x="576" y="76" width="18" height="524" rx="4" fill="#c5d4e8"/><rect x="600" y="186" width="18" height="414" rx="4" fill="#c5d4e8"/><rect x="624" y="207" width="18" height="393" rx="4" fill="#c5d4e8"/><rect x="648" y="239" width="18" height="361" rx="4" fill="#c5d4e8"/><rect x="672" y="81" width="18" height="519" rx="4" fill="#c5d4e8"/><rect x="696" y="83" width="18" height="517" rx="4" fill="#c5d4e8"/></svg>
 <p class="source">Source: “Candidates at Google”, November 2007</p>
 <div class="badge"><p class="badge-text">f(6)</p></div>
 
@@ -175,7 +172,7 @@ p{font-size:32px;font-weight:400;line-height:1.3}
 
 </section>
 
-<section id="answer" class="night" data-transition="fade">
+<section id="answer" class="day" data-transition="fade">
 <h2>A million numbers: Obama was right</h2>
 <div class="runners">
 <div class="a1"><div class="runner slow"><h3 class="r-name">Bubble sort</h3><p class="r-time">51 min</p><div class="r-track"><div class="r-bar" style="width:760px"></div></div></div></div>
@@ -187,8 +184,7 @@ p{font-size:32px;font-weight:400;line-height:1.3}
 
 </section>
 
-<section id="end" class="board" data-transition="fade">
-<div class="edge"></div>
+<section id="end" class="day" data-transition="fade">
 <div class="end">
 <div class="end-text">
 <h2 class="end-title">Try it yourself</h2>

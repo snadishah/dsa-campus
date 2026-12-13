@@ -28,8 +28,8 @@ ${badge(7)}`);
 /* 2: Nadey */
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const H = Array.from({ length: 30 }, () => 90 + Math.round(rnd() * 470)), pair = 13;
-const art = `<svg class="art a2" aria-label="Thirty bars of different heights. Two neighbours are yellow: bubble sort compares them and swaps them if they are in the wrong order" width="720" height="600" viewBox="0 0 720 600">${H.map((h, i) => `<rect x="${i * 24}" y="${600 - h}" width="18" height="${h}" rx="4" fill="${i === pair || i === pair + 1 ? '#ffc93c' : '#33507a'}"/>`).join('')}</svg>`;
-add('story', 'night', `
+const art = `<svg class="art a2" aria-label="Thirty bars of different heights. Two neighbours are dark blue: bubble sort compares them and swaps them if they are in the wrong order" width="720" height="600" viewBox="0 0 720 600">${H.map((h, i) => `<rect x="${i * 24}" y="${600 - h}" width="18" height="${h}" rx="4" fill="${i === pair || i === pair + 1 ? '#0a3d7c' : '#c5d4e8'}"/>`).join('')}</svg>`;
+add('story', 'day', `
 <div class="left wide">
 <p class="million">1,000,000</p>
 <p class="date">2007, at Google</p>
@@ -93,7 +93,7 @@ ${badge(2)}`);
 
 /* 7: Shayyan */
 const runner = (cls, name, time, w) => `<div class="runner ${cls}"><h3 class="r-name">${name}</h3><p class="r-time">${time}</p><div class="r-track"><div class="r-bar" style="width:${w}px"></div></div></div>`;
-add('answer', 'night', `
+add('answer', 'day', `
 <h2>A million numbers: Obama was right</h2>
 <div class="runners">
 <div class="a1">${runner('slow', 'Bubble sort', `${BUBBLE} min`, 760)}</div>
@@ -105,8 +105,7 @@ ${badge(1)}`);
 
 /* 8: Shayyan */
 const qr = readFileSync(join(D, 'qr.txt'), 'utf8').trim().split('\n'), N = qr.length; let q = ''; qr.forEach((l, y) => { for (const m of l.matchAll(/#+/g)) q += `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`; });
-add('end', 'board', `
-<div class="edge"></div>
+add('end', 'day', `
 <div class="end">
 <div class="end-text">
 <h2 class="end-title">Try it yourself</h2>
@@ -120,8 +119,6 @@ add('end', 'board', `
 const css = `:root{--page:#e9eef3;--ink:#12233a;--soft:#4d5d72;--line:#cfd8e3;--card:#fbfcfd;--navy:#0a3d7c;--blue:#11559f;--pale:#e2ecf8;--yellow:#ffc93c;--orange:#ff9d45;--green:#1d7d4c;--red:#c0392b;--night:#0b1a30;--light:#e8eef7;--mist:#a9bcd6}
 body{font-family:'Atkinson Hyperlegible Next',Arial,sans-serif;font-size:32px;line-height:1.3;color:var(--ink)}
 section{padding:128px;background:var(--page);color:var(--ink)}
-.night{background:var(--night);color:var(--light)}
-.board{background:var(--navy);color:var(--light)}
 h1{font-size:60px;font-weight:700;line-height:1.1}
 h2{font-size:60px;font-weight:700;line-height:1.1;letter-spacing:-0.5px}
 h3{font-size:40px;font-weight:700;line-height:1.15}
@@ -142,13 +139,13 @@ p{font-size:32px;font-weight:400;line-height:1.3}
 .course{font-size:27px;color:var(--soft);line-height:1.35}
 .left{width:440px}
 .wide{width:860px;display:flex;flex-direction:column}
-.million{font-size:160px;font-weight:700;line-height:1;color:var(--yellow);letter-spacing:-3px;white-space:nowrap}
-.date{font-size:40px;font-weight:700;color:var(--mist);margin-top:28px;margin-bottom:52px}
-.quote{margin-top:56px;background:#14284a;border-radius:18px;padding:30px 36px 28px}
-.quote-text{font-size:40px;font-weight:700;line-height:1.25;color:var(--yellow)}
-.quote-who{font-size:28px;color:var(--mist);margin-top:12px}
+.million{font-size:160px;font-weight:700;line-height:1;color:var(--navy);letter-spacing:-3px;white-space:nowrap}
+.date{font-size:40px;font-weight:700;color:var(--soft);margin-top:28px;margin-bottom:52px}
+.quote{margin-top:56px;background:var(--card);border-radius:18px;padding:30px 36px 28px}
+.quote-text{font-size:40px;font-weight:700;line-height:1.25;color:var(--navy)}
+.quote-who{font-size:28px;color:var(--soft);margin-top:12px}
 .art{position:absolute;left:1072px;top:280px;width:720px;height:600px}
-.source{position:absolute;left:128px;bottom:64px;width:1400px;font-size:24px;line-height:1.2;color:var(--mist)}
+.source{position:absolute;left:128px;bottom:64px;width:1400px;font-size:24px;line-height:1.2;color:var(--soft)}
 .side{position:absolute;left:128px;top:330px;width:500px;display:flex;flex-direction:column}
 .count{display:flex;align-items:baseline;gap:18px;margin-bottom:24px}
 .big{font-size:84px;font-weight:700;line-height:1;color:var(--navy)}
@@ -179,20 +176,19 @@ p{font-size:32px;font-weight:400;line-height:1.3}
 .runners{display:flex;flex-direction:column;gap:48px;margin-top:120px}
 .runner{display:flex;align-items:center;gap:40px;height:120px}
 .r-name{width:380px;font-size:52px}
-.r-time{width:320px;font-size:80px;font-weight:700;line-height:1;color:var(--light);white-space:nowrap}
-.slow .r-time{color:#ff8a7a}
-.best .r-time,.best h3{color:var(--yellow)}
+.r-time{width:320px;font-size:80px;font-weight:700;line-height:1;color:var(--ink);white-space:nowrap}
+.slow .r-time,.slow h3{color:var(--red)}
+.best .r-time,.best h3{color:var(--green)}
 .r-track{width:760px;height:34px}
 .r-bar{height:34px;border-radius:6px;background:#8fb2e3}
-.slow .r-bar{background:#ff8a7a}
-.best .r-bar{background:var(--yellow)}
-.scale{font-size:30px;color:var(--mist);margin-top:72px}
-.edge{position:absolute;left:40px;top:40px;width:1828px;height:988px;border:6px solid #f4f7fb;border-radius:36px}
+.slow .r-bar{background:var(--red)}
+.best .r-bar{background:var(--green)}
+.scale{font-size:30px;color:var(--soft);margin-top:72px}
 .end{display:flex;justify-content:space-between;align-items:center;height:824px}
 .end-text{width:1040px;display:flex;flex-direction:column}
-.end-title{font-size:120px;line-height:1.05;letter-spacing:-2px}
+.end-title{font-size:120px;line-height:1.05;letter-spacing:-2px;color:var(--navy)}
 .end-what{font-size:44px;line-height:1.35;margin-top:28px}
-.url{font-size:50px;font-weight:700;line-height:1.2;margin-top:56px;color:var(--yellow);white-space:nowrap}
+.url{font-size:50px;font-weight:700;line-height:1.2;margin-top:56px;color:var(--navy);white-space:nowrap}
 .plate{margin-top:72px;background:var(--yellow);border-radius:12px;padding:18px 30px 12px;align-self:flex-start}
 .plate-text{font-size:44px;font-weight:700;line-height:1.15;color:var(--ink);white-space:nowrap}
 .qr{background:var(--card);border-radius:24px;padding:24px}

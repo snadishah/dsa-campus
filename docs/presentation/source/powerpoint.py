@@ -24,7 +24,6 @@ IMG = {v: k for k, v in media.items() if not k.endswith('.mp4')}                
 # ---------- colours: those of the theme by name, so that the deck can be restyled in one place
 THEME = dict(dk1='12233A', lt1='E9EEF3', dk2='0A3D7C', lt2='E8EEF7', accent1='11559F', accent2='FFC93C', accent3='FF9D45', accent4='1D7D4C', accent5='C0392B', accent6='6040A8', hlink='11559F', folHlink='4D5D72')
 NAME = {v: {'dk1': 'tx1', 'lt1': 'bg1', 'dk2': 'tx2', 'lt2': 'bg2'}.get(k, k) for k, v in reversed(THEME.items()) if k not in ('hlink', 'folHlink')}
-NIGHT, NAVY = '0B1A30', '0A3D7C'
 def hexa(c):
     if c.startswith('#'): h = c[1:].upper(); return h if len(h) == 6 else ''.join(x * 2 for x in h)
     return '%02X%02X%02X' % tuple(int(float(v)) for v in re.findall(r'[\d.]+', c)[:3])
@@ -154,9 +153,8 @@ ts = master._element.find(qn('p:txStyles')); t = ts.find(qn('p:titleStyle')); [t
 t.append(parse_xml(f'<a:lvl1pPr {nsdecls("a")} algn="l" defTabSz="914400" rtl="0" eaLnBrk="1" latinLnBrk="0" hangingPunct="1"><a:lnSpc><a:spcPct val="91700"/></a:lnSpc><a:spcBef><a:spcPct val="0"/></a:spcBef><a:buNone/><a:defRPr sz="3000" b="1" kern="1200" spc="-25"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mj-lt"/><a:ea typeface="+mj-ea"/><a:cs typeface="+mj-cs"/></a:defRPr></a:lvl1pPr>'))
 for k, e in enumerate(ts.find(qn('p:bodyStyle'))):
     d = e.find(qn('a:defRPr')); d.set('sz', str([2000, 1800, 1600, 1600, 1600, 1600, 1600, 1600, 1600][k])) if d is not None else None
-LIGHT = '<a:lvl1pPr><a:defRPr><a:solidFill><a:schemeClr val="bg2"/></a:solidFill></a:defRPr></a:lvl1pPr>'
-keep = [prs.slide_layouts[k] for k in (0, 5, 6, 3)]; [prs.slide_layouts.remove(l) for l in list(prs.slide_layouts) if l not in keep]
-LAY = dict(cover=('Cover: the title over the clip', '#E9EEF3', [160, 536, 732, 120], '<a:lvl1pPr><a:defRPr sz="2600" spc="0"/></a:lvl1pPr>'), day=('Day: one sentence and one picture', '#E9EEF3', [128, 128, 1664, 132], ''), night=('Night: the question and the answer', '#' + NIGHT, [128, 128, 1664, 132], LIGHT), board=('Navy board: the end', '#' + NAVY, [128, 299, 1040, 126], LIGHT.replace('<a:defRPr>', '<a:defRPr sz="6000">')))
+keep = [prs.slide_layouts[k] for k in (0, 5)]; [prs.slide_layouts.remove(l) for l in list(prs.slide_layouts) if l not in keep]
+LAY = dict(cover=('Cover: the title over the clip', '#E9EEF3', [160, 536, 732, 120], '<a:lvl1pPr><a:defRPr sz="2600" spc="0"/></a:lvl1pPr>'), day=('Day: one sentence and one picture', '#E9EEF3', [128, 128, 1664, 132], ''))
 layouts = {}
 for l, (k, (name, bg, r, style)) in zip(keep, LAY.items()):
     swap(l._element, csld(name, bg, ph(2, 'Title', 'title', r, style))); l._element.set('type', 'titleOnly'); layouts[k] = l; l._element.set('preserve', '1')
@@ -191,7 +189,7 @@ for s in deck:
         first = next((i for i in items if i['k'] == key and i['t'] in ('text', 'svg')), None)
         g.name = (words(first) if first and first['t'] == 'text' else first['label'] if first else 'Group')[:40]
     el = slide._element; [el.remove(e) for e in el.findall(qn('p:timing'))]; ext = el.find(qn('p:extLst')); add = lambda x: ext.addprevious(x) if ext is not None else el.append(x)
-    if s['id'] != 'title': slow = s['id'] in ('story', 'answer'); add(parse_xml(f'<p:transition {NS} spd="{"med" if slow else "fast"}"><p:fade{" thruBlk=" + chr(34) + "1" + chr(34) if slow else ""}/></p:transition>'))
+    if s['id'] != 'title': add(parse_xml(f'<p:transition {NS} spd="fast"><p:fade/></p:transition>'))
     x = T.xml(); x and add(parse_xml(x)); slide.notes_slide.notes_text_frame.text = notes[s['id']]
 
 # ---------- the four parts of the talk as sections, no play buttons on the clips
